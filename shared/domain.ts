@@ -6,8 +6,8 @@ export type Role = (typeof ROLES)[number]
 export const ROLE_META: Record<Role, { label: string; description: string }> = {
   owner: { label: "Owner", description: "Everything, including deleting the workspace" },
   admin: { label: "Admin", description: "Runs the workspace: subscriptions, people and settings" },
-  manager: { label: "Manager", description: "Looks after equipment, requests and stocktakes" },
-  member: { label: "Member", description: "Borrows equipment, books it and files requests" },
+  manager: { label: "Manager", description: "Looks after assets, requests and stocktakes" },
+  member: { label: "Member", description: "Sees what's with them, borrows and books assets, and files requests" },
 }
 
 export type Permission =
@@ -189,12 +189,19 @@ export function convertCents(cents: number, from: string, to: string, rates: Rec
 /** Date-only ranges are inclusive at both ends. */
 export const rangesOverlap = (aStart: string, aEnd: string, bStart: string, bEnd: string) => aStart <= bEnd && bStart <= aEnd
 
-/** Black or white, whichever reads better on this colour (WCAG relative luminance). */
-export function inkOn(hex: string): "#ffffff" | "#0a0a0a" {
-  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }) as [number, number, number]
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  // White wins ties up to about 4:1, because a mid-tone brand colour is almost always paired with white.
-  return 1.05 / (luminance + 0.05) >= 3.6 ? "#ffffff" : "#0a0a0a"
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
+/** WCAG relative luminance, from 0 for black to 1 for white. */
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+/** Black or white text on this colour. White gets the benefit of the doubt, because that's what mid-tone brand colours are paired with. */
+export const inkOn = (hex: string): "#ffffff" | "#0a0a0a" => (1.05 / (luminance(hex) + 0.05) >= 3.6 ? "#ffffff" : "#0a0a0a")
+/** The same colour for a dark screen: navy or black would sink into the background, so those are lifted towards white. */
+export function inTheDark(hex: string): string {
+  let out = hex
+  for (let mix = 0.1; luminance(out) < 0.13; mix += 0.1) out = `#${channels(hex).map((c) => Math.round(c + (255 - c) * mix).toString(16).padStart(2, "0")).join("")}`
+  return out
 }
 
 /** Label codes: no vowels and no look-alikes, so they never spell words and can be typed by hand. */

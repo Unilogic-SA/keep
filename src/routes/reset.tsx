@@ -2,8 +2,8 @@ import { stretchPassword } from "@shared/password"
 import { resetSchema } from "@shared/schemas"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Splash } from "@/components/states"
-import { Button } from "@/components/ui/button"
-import { Field, FormError, Input, PasswordInput } from "@/components/ui/field"
+import { BusyButton } from "@/components/busy-button"
+import { Field, FieldGroup, FormError, Input, PasswordInput } from "@/components/form"
 import { AuthLayout, textLink } from "@/features/auth-layout"
 import { enter } from "@/features/session"
 import { api, messageOf } from "@/lib/api"
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/reset")({
   component: Reset,
   pendingComponent: Splash,
   errorComponent: ({ error }) => (
-    <AuthLayout title="This link doesn't work" intro={messageOf(error)} footer={<Link to="/forgot" className={textLink}>Get a new link</Link>}>{null}</AuthLayout>
+    <AuthLayout title="This link doesn't work" intro={messageOf(error)} footer={<Link to="/forgot" className={textLink}>Get a new link</Link>} />
   ),
 })
 
@@ -29,12 +29,12 @@ function Reset() {
   })
   return (
     <AuthLayout title="Choose a new password" intro="You'll be signed out everywhere else.">
-      <form onSubmit={form.submit} noValidate className="grid gap-4">
+      <form onSubmit={form.submit} noValidate><FieldGroup>
         <Field label="Email"><Input type="email" autoComplete="username" value={email} readOnly className="bg-muted" /></Field>
         <Field label="New password" error={form.errors.password} hint="At least 10 characters"><PasswordInput autoComplete="new-password" autoFocus {...form.text("password")} /></Field>
         <FormError>{form.error ?? form.errors.token}</FormError>
-        <Button type="submit" size="lg" busy={form.busy}>Save and sign in</Button>
-      </form>
+        <BusyButton type="submit" size="lg" busy={form.busy}>Save and sign in</BusyButton>
+      </FieldGroup></form>
     </AuthLayout>
   )
 }

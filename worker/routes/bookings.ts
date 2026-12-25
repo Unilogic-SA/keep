@@ -20,7 +20,7 @@ async function load(c: Ctx): Promise<BookingInfo> {
 
 async function check(c: Ctx, input: { memberId: string; equipmentIds: string[]; startsOn: string; endsOn: string }, ignore?: string) {
   const { db, org, today, member } = c.var
-  if (!allow(c, "bookings.manage") && input.memberId !== member.id) throw new ApiError(403, "You can only book equipment for yourself.")
+  if (!allow(c, "bookings.manage") && input.memberId !== member.id) throw new ApiError(403, "You can only book assets for yourself.")
   if (input.endsOn < today) throw new ApiError(422, "Those dates are in the past.", { endsOn: "Choose today or later" })
   await getMember(c, input.memberId)
   await loadItems(c, input.equipmentIds)
@@ -64,10 +64,10 @@ export const bookingRoutes = new Hono<AppEnv>()
     // Two people can pass the check at the same moment. The later booking steps aside.
     if (await lostRace(c, id)) {
       await db.delete(bookings).where(eq(bookings.id, id))
-      throw new ApiError(409, "Someone just booked one of those items for the same dates.")
+      throw new ApiError(409, "Someone just booked one of those assets for the same dates.")
     }
     notifyLater(c, "bookings.manage", {
-      kind: "booking", title: `${member.name} booked ${equipmentIds.length} ${equipmentIds.length === 1 ? "item" : "items"} for ${input.title}`,
+      kind: "booking", title: `${member.name} booked ${equipmentIds.length} ${equipmentIds.length === 1 ? "asset" : "assets"} for ${input.title}`,
       body: shortRange(input.startsOn, input.endsOn), link: `/bookings?id=${id}`,
     })
     return c.json({ id }, 201)
@@ -104,7 +104,7 @@ export const bookingRoutes = new Hono<AppEnv>()
     const booking = await load(c)
     if (booking.status !== "booked") throw new ApiError(409, "This booking has already been collected or closed.")
     if (!booking.memberId) throw new ApiError(409, "The person who made this booking has been removed.")
-    if (!booking.equipmentIds.length) throw new ApiError(409, "Every item on this booking has been deleted.")
+    if (!booking.equipmentIds.length) throw new ApiError(409, "Every asset on this booking has been deleted.")
     const { db, org, today } = c.var
     if (booking.endsOn < today) throw new ApiError(409, "This booking has already ended. Change its dates first.")
     const person = await getMember(c, booking.memberId)
@@ -118,7 +118,7 @@ export const bookingRoutes = new Hono<AppEnv>()
         ...logItems(c, items, "checked_out", { to: person.name, dueOn: booking.endsOn, project: booking.title }),
       ])
     } catch (error) {
-      if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just took one of those items. Refresh and try again.")
+      if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just took one of those assets. Refresh and try again.")
       throw error
     }
     notifyLater(c, [person.id], { kind: "checkout", title: `Everything for ${booking.title} is with you`, body: `Due back ${shortDay(booking.endsOn)}.`, link: "/" })

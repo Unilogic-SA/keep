@@ -1,20 +1,19 @@
-import { requestCreateSchema } from "@shared/schemas"
 import type { RequestType } from "@shared/domain"
+import { requestCreateSchema } from "@shared/schemas"
 import { useNavigate } from "@tanstack/react-router"
+import { cn } from "cn"
 import { useState } from "react"
 import { toast } from "sonner"
+import { BusyButton } from "@/components/busy-button"
+import { DatePicker } from "@/components/date-picker"
+import { DialogContent, openDialog } from "@/components/dialogs"
+import { Choice, Field, FormError, Input, Textarea } from "@/components/form"
+import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/controls"
-import { openDialog } from "@/components/ui/dialogs"
-import { DatePicker } from "@/components/ui/date-picker"
-import { Field, FormError, Input, Textarea } from "@/components/ui/field"
-import { DialogContent } from "@/components/ui/overlay"
-import { Picker } from "@/components/ui/picker"
 import { useForm } from "@/lib/form"
 import { uploadFile } from "@/lib/image"
 import { CategoryIcon, PRIORITY, PriorityIcon, REQUEST_TYPE } from "@/lib/meta"
 import { act, refresh, useCatalog, useEquipment, useSession } from "@/lib/queries"
-import { cn } from "@/lib/utils"
 import { PhotoDrop } from "./files"
 
 export function TypePicker({ value, onChange, types }: { value: RequestType; onChange: (t: RequestType) => void; types: RequestType[] }) {
@@ -24,7 +23,7 @@ export function TypePicker({ value, onChange, types }: { value: RequestType; onC
         const { icon: Icon, label } = REQUEST_TYPE[t]
         return (
           <button key={t} type="button" role="radio" aria-checked={value === t} onClick={() => onChange(t)}
-            className={cn("flex flex-col items-start gap-2 rounded-lg border p-3 text-left text-[13px] font-medium hover:bg-muted", value === t && "border-brand bg-brand-soft text-brand-text ring-1 ring-brand hover:bg-brand-soft")}>
+            className={cn("flex flex-col items-start gap-2 rounded-lg border p-3 text-left text-sm font-medium hover:bg-muted", value === t && "border-primary bg-primary/5 text-foreground ring-1 ring-primary hover:bg-primary/5")}>
             <Icon className={cn("size-4.5", value !== t && "text-muted-foreground")} />{label}
           </button>
         )
@@ -53,12 +52,12 @@ function RequestDialog({ close, equipmentId = null, type = "issue" }: { close: (
   const { values: v, errors: e, set, text } = form
   return (
     <DialogContent title="New request" onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
-      footer={<><Button variant="outline" onClick={close}>Cancel</Button><Button type="submit" form="request-form" busy={form.busy}>Send request</Button></>}>
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="request-form" busy={form.busy}>Send request</BusyButton></>}>
       <form id="request-form" onSubmit={form.submit} noValidate className="grid gap-4">
         <TypePicker value={v.type} onChange={(t) => set({ type: t })} types={["issue", "service", "borrow", "return", "purchase", "other"]} />
         {v.type !== "purchase" && (
-          <Field label="Which item?" optional={v.type === "other" || v.type === "issue" || v.type === "service"} error={e.equipmentId}>
-            <Picker clearable value={v.equipmentId} onChange={(id) => set({ equipmentId: id })} placeholder="Choose an item"
+          <Field label="Which asset?" optional={v.type === "other" || v.type === "issue" || v.type === "service"} error={e.equipmentId}>
+            <Picker clearable value={v.equipmentId} onChange={(id) => set({ equipmentId: id })} placeholder="Choose an asset"
               options={equipment.map((x) => ({ value: x.id, label: x.name, hint: x.assetTag, icon: <CategoryIcon icon={category.get(x.categoryId ?? "")?.icon} />, keywords: `${x.brand ?? ""} ${x.model ?? ""}` }))} />
           </Field>
         )}
@@ -71,7 +70,7 @@ function RequestDialog({ close, equipmentId = null, type = "issue" }: { close: (
           </div>
         )}
         {(v.type === "issue" || v.type === "service") && <PhotoDrop files={photos} onChange={setPhotos} max={3} label="Add photos" />}
-        <Field label="Priority"><Segmented fill label="Priority" value={v.priority} onChange={(priority) => set({ priority })} options={(Object.keys(PRIORITY) as (keyof typeof PRIORITY)[]).map((p) => ({ value: p, label: PRIORITY[p].label, icon: <PriorityIcon priority={p} /> }))} /></Field>
+        <Field label="Priority"><Choice fill label="Priority" value={v.priority} onChange={(priority) => set({ priority })} options={(Object.keys(PRIORITY) as (keyof typeof PRIORITY)[]).map((p) => ({ value: p, label: PRIORITY[p].label, icon: <PriorityIcon priority={p} /> }))} /></Field>
         <FormError>{form.error}</FormError>
       </form>
     </DialogContent>

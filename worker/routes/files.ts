@@ -16,7 +16,7 @@ async function assertAccess(c: Ctx, t: { entityType: string; entityId: string; r
   const deny = () => new ApiError(write ? 403 : 404, write ? "You don't have permission to change these files." : "That file was deleted.")
   if (t.entityType === "equipment") {
     if (!allow(c, "equipment.manage") && (write || t.role !== "photo")) throw deny()
-    if (write && !(await db.$count(equipment, and(eq(equipment.id, t.entityId), eq(equipment.orgId, org.id))))) throw notFound("That item")
+    if (write && !(await db.$count(equipment, and(eq(equipment.id, t.entityId), eq(equipment.orgId, org.id))))) throw notFound("That asset")
   } else if (t.entityType === "request") {
     const [row] = await db.select({ by: requests.requesterId }).from(requests).where(and(eq(requests.id, t.entityId), eq(requests.orgId, org.id)))
     if (!row) throw notFound("That request")

@@ -73,7 +73,7 @@ export function insertEquipment(db: Db, orgId: string, items: NewEquipment[]) {
 
 export async function loadItems(c: Ctx, ids: string[]): Promise<EquipmentRecord[]> {
   const rows = await c.var.db.select().from(equipment).where(and(eq(equipment.orgId, c.var.org.id), inList(equipment.id, ids)))
-  if (rows.length !== new Set(ids).size) throw new ApiError(404, "Some of those items were deleted. Refresh and try again.")
+  if (rows.length !== new Set(ids).size) throw new ApiError(404, "Some of those assets were deleted. Refresh and try again.")
   return rows
 }
 

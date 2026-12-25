@@ -1,6 +1,6 @@
+import type { LabelData, Stock } from "@/lib/labels"
 import { formatCode } from "@shared/domain"
 import { QrCode } from "@/components/brand"
-import type { LabelData, Stock } from "@/lib/labels"
 import { scanUrl } from "@/lib/qr"
 
 export type LabelStyle = { showName: boolean; showWorkspace: boolean; message: string }
@@ -33,7 +33,7 @@ export function Label({ data, size: [w, h], workspace, style }: { data: LabelDat
 export function Sheet({ stock, slots, workspace, style, nudge = [0, 0], outlines }: { stock: Stock; slots: (LabelData | null)[]; workspace: string; style: LabelStyle; nudge?: [number, number]; outlines?: boolean }) {
   const cut = stock.id === "a4-cut"
   return (
-    <div className="label-sheet" style={{ position: "relative", width: `${stock.page[0]}mm`, height: `${stock.page[1]}mm`, background: "#fff", overflow: "hidden" }}>
+    <div className="print-page" style={{ position: "relative", width: `${stock.page[0]}mm`, height: `${stock.page[1]}mm`, background: "#fff", overflow: "hidden" }}>
       {slots.map((data, i) => {
         const x = stock.margin[0] + (i % stock.cols) * (stock.label[0] + stock.gap[0]) + nudge[0]
         const y = stock.margin[1] + Math.floor(i / stock.cols) * (stock.label[1] + stock.gap[1]) + nudge[1]

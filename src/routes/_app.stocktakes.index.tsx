@@ -1,17 +1,21 @@
 import { auditSchema } from "@shared/schemas"
+import type { AuditRow } from "@shared/types"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { ClipboardCheck, Plus } from "lucide-react"
+import { CircleCheckIcon, ClipboardCheckIcon, PlusIcon, ScanLineIcon } from "lucide-react"
+import { BusyButton } from "@/components/busy-button"
+import { type Column, DataTable, useOpen } from "@/components/data-table"
+import { DialogContent, openDialog } from "@/components/dialogs"
+import { EmptyState } from "@/components/empty-state"
+import { Field, FieldGroup, FormError, Input } from "@/components/form"
 import { Page } from "@/components/page"
+import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
-import { openDialog } from "@/components/ui/dialogs"
-import { Badge, Empty } from "@/components/ui/display"
-import { Field, FormError, Input } from "@/components/ui/field"
-import { DialogContent } from "@/components/ui/overlay"
-import { Picker } from "@/components/ui/picker"
+import { Progress } from "@/components/ui/progress"
 import { categoryOptions, locationOptions } from "@/features/options"
 import { useForm } from "@/lib/form"
 import { formatMonth, timeAgo } from "@/lib/format"
+import { StatusBadge } from "@/lib/meta"
 import { act, auditsQuery, useCatalog, useEquipment, useSession } from "@/lib/queries"
 import { plural } from "@/lib/utils"
 
@@ -33,32 +37,36 @@ function StartForm({ close }: { close: () => void }) {
   const { values: v, set } = form
   const n = equipment.filter((e) => e.status !== "lost" && e.status !== "retired" && (!v.categoryId || e.categoryId === v.categoryId) && (!v.locationId || e.locationId === v.locationId)).length
   return (
-    <DialogContent title="Start a stocktake" footer={<><Button variant="outline" onClick={close}>Cancel</Button><Button type="submit" form="audit-form" busy={form.busy} disabled={!n}>Count {plural(n, "item")}</Button></>}>
-      <form id="audit-form" onSubmit={form.submit} noValidate className="grid gap-4">
-        <Field label="Name" error={form.errors.name}><Input {...form.text("name")} /></Field>
-        <Field label="Category"><Picker clearable value={v.categoryId} onChange={(categoryId) => set({ categoryId })} placeholder="All categories" options={categoryOptions(equipmentCategories)} /></Field>
-        {locations.length > 0 && <Field label="Location"><Picker clearable value={v.locationId} onChange={(locationId) => set({ locationId })} placeholder="Everywhere" options={locationOptions(locations)} /></Field>}
-        <FormError>{form.error}</FormError>
+    <DialogContent title="Start a stocktake" description="Choose what you're going to count." footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="audit-form" busy={form.busy} disabled={!n}>Count {plural(n, "asset")}</BusyButton></>}>
+      <form id="audit-form" onSubmit={form.submit} noValidate>
+        <FieldGroup>
+          <Field label="Name" error={form.errors.name}><Input {...form.text("name")} /></Field>
+          <Field label="Category"><Picker clearable value={v.categoryId} onChange={(categoryId) => set({ categoryId })} placeholder="All categories" options={categoryOptions(equipmentCategories)} /></Field>
+          {locations.length > 0 && <Field label="Location"><Picker clearable value={v.locationId} onChange={(locationId) => set({ locationId })} placeholder="Everywhere" options={locationOptions(locations)} /></Field>}
+          <FormError>{form.error}</FormError>
+        </FieldGroup>
       </form>
     </DialogContent>
   )
 }
 
+const COUNTING = { label: "Counting", icon: ScanLineIcon, tone: "info" } as const, FINISHED = { label: "Finished", icon: CircleCheckIcon, tone: "good" } as const
+const columns: Column<AuditRow>[] = [
+  { id: "name", header: "Stocktake", fixed: true, sort: (a) => a.name, cell: (a) => <div className="min-w-0"><Link to="/stocktakes/$id" params={{ id: a.id }} className="block truncate font-medium hover:underline">{a.name}</Link><span className="block truncate text-muted-foreground">{a.scope}</span></div> },
+  { id: "found", header: "Found", className: "w-1/4", sort: (a) => (a.expected ? a.found / a.expected : 0), cell: (a) => <div className="flex max-w-56 items-center gap-3"><Progress aria-label={`${a.name}, found`} value={a.expected ? (a.found / a.expected) * 100 : 0} /><span className="whitespace-nowrap tabular-nums">{a.found} of {a.expected}</span></div> },
+  { id: "started", header: "Started", descFirst: true, sort: (a) => a.createdAt, cell: (a) => <span className="text-muted-foreground">{timeAgo(a.createdAt)}{a.startedBy && ` by ${a.startedBy}`}</span> },
+  { id: "status", header: "Status", sort: (a) => a.completedAt ?? 0, cell: (a) => <StatusBadge meta={a.completedAt ? FINISHED : COUNTING} /> },
+]
+
 function Stocktakes() {
   const { data } = useSuspenseQuery(auditsQuery)
-  const start = () => openDialog((close) => <StartForm close={close} />)
+  const open = useOpen<AuditRow>("/stocktakes/$id")
+  const button = <Button onClick={() => openDialog((close) => <StartForm close={close} />)}><PlusIcon data-icon="inline-start" />Start a stocktake</Button>
+  if (!data.length) return <Page title="Stocktakes"><EmptyState className="py-24" icon={<ClipboardCheckIcon />} title="Check that everything's where it should be" action={button}>Walk around with your phone and scan each label. You'll see what's found, what's missing and what turned up where it shouldn't.</EmptyState></Page>
   return (
-    <Page title="Stocktakes" actions={data.length > 0 && <Button onClick={start}><Plus />Start a stocktake</Button>}>
-      {!data.length ? <Empty className="py-24" icon={<ClipboardCheck />} title="Check that everything's where it should be" action={<Button onClick={start}>Start a stocktake</Button>}>Walk around with your phone and scan each label. Keep shows what's found, what's missing and what turned up where it shouldn't.</Empty> : (
-        <ul className="border-t">{data.map((a) => {
-          const share = a.expected ? a.found / a.expected : 0
-          return <li key={a.id} className="border-b"><Link to="/stocktakes/$id" params={{ id: a.id }} className="flex min-h-16 items-center gap-4 px-2 py-3 hover:bg-muted/60">
-            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{a.name}</span><span className="block truncate text-[13px] text-muted-foreground">{a.scope}, started {timeAgo(a.createdAt)}{a.startedBy && ` by ${a.startedBy}`}</span></span>
-            <span className="w-28 shrink-0 text-right text-[13px] tabular-nums sm:w-44">{a.found} of {a.expected}<span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-foreground/8"><span className="block h-full rounded-full bg-chart" style={{ width: `${share * 100}%` }} /></span></span>
-            <span className="flex w-24 justify-end max-sm:hidden">{a.completedAt ? <Badge tone="good">Finished</Badge> : <Badge tone="info">Counting</Badge>}</span>
-          </Link></li>
-        })}</ul>
-      )}
+    <Page title="Stocktakes" actions={button}>
+      <DataTable id="stocktakes" data={data} columns={columns} noun="stocktake" sort={{ id: "started", desc: true }} onOpen={open} label={(a) => a.name}
+        mobile={(a) => <Link to="/stocktakes/$id" params={{ id: a.id }} className="flex items-center gap-3"><span className="min-w-0 flex-1"><span className="block truncate font-medium">{a.name}</span><span className="block truncate text-muted-foreground">{a.found} of {a.expected} found, {timeAgo(a.createdAt)}</span></span><StatusBadge meta={a.completedAt ? FINISHED : COUNTING} /></Link>} />
     </Page>
   )
 }

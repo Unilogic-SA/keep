@@ -21,15 +21,15 @@ import { assertOwned, getMember } from "../lib/refs.ts"
 import { requireMember } from "../lib/session.ts"
 import { requestColumns } from "../lib/requests.ts"
 
-const TAG_TAKEN = () => new ApiError(409, "Another item already uses that asset tag.", { assetTag: "Already in use" })
-const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`
+const TAG_TAKEN = () => new ApiError(409, "Another asset already uses that asset tag.", { assetTag: "Already in use" })
+const count = (n: number) => `${n} ${n === 1 ? "asset" : "assets"}`
 
 /** Commits a checkout or return, turning a lost race into something a person can act on. */
 async function commitCustody(c: Ctx, statements: Statement[]) {
   try {
     await batch(c.var.db, statements)
   } catch (error) {
-    if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just took one of those items. Refresh and try again.")
+    if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just took one of those assets. Refresh and try again.")
     throw error
   }
 }
@@ -61,7 +61,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
       throw error
     }
     if (person) {
-      notifyLater(c, [person.id], { kind: "checkout", title: `${ids.length === 1 ? rows[0]!.name : count(ids.length)} ${ids.length === 1 ? "is" : "are"} yours to use`, link: ids.length === 1 ? `/equipment/${ids[0]}` : "/" })
+      notifyLater(c, [person.id], { kind: "checkout", title: `${ids.length === 1 ? rows[0]!.name : count(ids.length)} ${ids.length === 1 ? "is" : "are"} yours to use`, link: ids.length === 1 ? `/assets/${ids[0]}` : "/" })
     }
     return c.json({ ids }, 201)
   })
@@ -178,7 +178,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
     }
     notifyLater(c, [person.id], {
       kind: "checkout", title: `${items.length === 1 ? items[0]!.name : count(items.length)} ${items.length === 1 ? "is" : "are"} ${input.dueOn ? "with you" : "yours to use"}`,
-      body: input.dueOn ? `Due back ${shortDay(input.dueOn)}.` : "", link: items.length === 1 ? `/equipment/${items[0]!.id}` : "/",
+      body: input.dueOn ? `Due back ${shortDay(input.dueOn)}.` : "", link: items.length === 1 ? `/assets/${items[0]!.id}` : "/",
     })
     return c.json({ ok: true })
   })
@@ -189,7 +189,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
     const { db, org, today } = c.var
     if (dueOn && dueOn < today) throw new ApiError(422, "The return date is in the past.", { dueOn: "Choose today or later" })
     const items = await loadItems(c, ids)
-    if (items.some((i) => i.status !== "out")) throw new ApiError(409, "Some of those items aren't with anyone.")
+    if (items.some((i) => i.status !== "out")) throw new ApiError(409, "Some of those assets aren't with anyone.")
     const [clash] = await findConflicts(db, org.id, today, ids, today, dueOn ?? FAR_FUTURE, undefined, true)
     if (clash?.bookingId) throw new ApiError(409, `${clash.equipmentName}: ${clash.reason}.`)
     await batch(db, [
@@ -205,7 +205,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
     const { db, org, member } = c.var
     const items = await loadItems(c, input.ids)
     if (!allow(c, "equipment.manage") && items.some((i) => i.holderId !== member.id)) throw new ApiError(403, "You can only return what's with you.")
-    if (items.some((i) => i.status !== "out")) throw new ApiError(409, "Some of those items have already been returned.")
+    if (items.some((i) => i.status !== "out")) throw new ApiError(409, "Some of those assets have already been returned.")
     await assertOwned(c, { location: input.locationId })
     const broken = input.condition === "broken"
     await commitCustody(c, [
@@ -215,7 +215,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
     if (broken || input.note) {
       notifyLater(c, "equipment.manage", {
         kind: "return", title: `${items.length === 1 ? items[0]!.name : count(items.length)} came back ${broken ? "broken" : "with a note"}`,
-        body: input.note ?? "", link: items.length === 1 ? `/equipment/${items[0]!.id}` : "/equipment",
+        body: input.note ?? "", link: items.length === 1 ? `/assets/${items[0]!.id}` : "/assets",
       })
     }
     return c.json({ ok: true })

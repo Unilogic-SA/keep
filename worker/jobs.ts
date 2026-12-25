@@ -53,7 +53,7 @@ export async function runDaily(env: Env, now = new Date()): Promise<{ notices: n
 
     const mine = items.filter((i) => i.orgId === org.id)
     for (const i of mine) {
-      const link = `/equipment/${i.id}`
+      const link = `/assets/${i.id}`
       if (i.dueOn === tomorrow) send([i.holderId], { kind: "due", title: `${i.name} is due back tomorrow`, link, dedupeKey: `due:${i.id}:${i.dueOn}` })
       if (i.dueOn && i.dueOn < today) send([i.holderId], { kind: "overdue", title: `${i.name} is overdue`, body: `It was due back ${relativeDay(today, i.dueOn)}.`, link, dedupeKey: `overdue:${i.id}:${i.dueOn}` })
       if (i.warrantyUntil && i.warrantyUntil >= today && i.warrantyUntil <= addDays(today, 30)) {
@@ -67,8 +67,8 @@ export async function runDaily(env: Env, now = new Date()): Promise<{ notices: n
     const late = mine.filter((i) => i.dueOn === addDays(today, -1))
     if (late.length) {
       send(managers, {
-        kind: "overdue", title: late.length === 1 ? `${late[0]!.name} wasn't returned` : `${late.length} items weren't returned`,
-        body: late.length === 1 ? "It was due back yesterday." : late.map((i) => i.name).slice(0, 10).join(", "), link: "/equipment?view=overdue", dedupeKey: `late:${today}`,
+        kind: "overdue", title: late.length === 1 ? `${late[0]!.name} wasn't returned` : `${late.length} assets weren't returned`,
+        body: late.length === 1 ? "It was due back yesterday." : late.map((i) => i.name).slice(0, 10).join(", "), link: "/assets?view=overdue", dedupeKey: `late:${today}`,
       })
     }
     for (const s of plans.filter((p) => p.orgId === org.id)) {

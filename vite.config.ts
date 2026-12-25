@@ -43,7 +43,7 @@ function securityHeaders(): Plugin {
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-/assets/*
+/static/*
   Cache-Control: public, max-age=31536000, immutable
 `,
       })
@@ -60,5 +60,6 @@ export default defineConfig({
   ],
   resolve: { alias: { "@": r("./src"), "@shared": r("./shared") } },
   server: { port: 5173, proxy: { "/api": { target: "http://localhost:8787", changeOrigin: false } } },
-  build: { target: "es2023", assetsInlineLimit: 0, chunkSizeWarningLimit: 600 },
+  // Not `assets`: that is a page in the app, and pages must never be cached like files.
+  build: { target: "es2023", assetsDir: "static", assetsInlineLimit: 0, chunkSizeWarningLimit: 600 },
 })

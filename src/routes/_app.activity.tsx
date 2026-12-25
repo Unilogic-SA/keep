@@ -1,11 +1,13 @@
 import type { ActivityEntry } from "@shared/types"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { History } from "lucide-react"
+import { HistoryIcon } from "lucide-react"
+import { BusyButton } from "@/components/busy-button"
+import { EmptyState } from "@/components/empty-state"
+import { Views } from "@/components/filters"
 import { Page } from "@/components/page"
-import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/controls"
-import { Empty, Skeleton } from "@/components/ui/display"
+import { Section } from "@/components/section"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ActivityList } from "@/features/activity"
 import { activityQuery, useSession } from "@/lib/queries"
 import { strings } from "@/lib/search"
@@ -22,13 +24,11 @@ function Activity() {
   const groups = new Map<string, ActivityEntry[]>()
   for (const a of data?.pages.flat() ?? []) { const key = day.format(a.createdAt); groups.set(key, [...(groups.get(key) ?? []), a]) }
   return (
-    <Page title="Activity" className="max-w-3xl">
-      <Segmented className="mb-6 self-start" label="Show" value={type ?? "all"} onChange={(v) => navigate({ search: v === "all" ? {} : { type: v }, replace: true })}
-        options={[{ value: "all", label: "Everything" }, { value: "equipment", label: "Equipment" }, { value: "request", label: "Requests" }, { value: "booking", label: "Bookings" }, ...(can("subscriptions.manage") ? [{ value: "subscription", label: "Subscriptions" }] : []), { value: "person", label: "People" }]} />
-      {isPending ? <div className="grid gap-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-5" />)}</div> : !groups.size ? <Empty icon={<History />} title="Nothing here yet" /> : (
-        <div className="grid gap-8">{[...groups].map(([title, entries]) => <section key={title}><h2 className="mb-3 border-b pb-2 text-[13px] font-medium">{title}</h2><ActivityList entries={entries} /></section>)}</div>
-      )}
-      {hasNextPage && <Button variant="outline" className="mt-8 self-center" busy={isFetchingNextPage} onClick={() => fetchNextPage()}>Load older</Button>}
+    <Page title="Activity" width="narrow" tabs={<Views label="Show" value={type ?? "all"} onChange={(v) => navigate({ search: v === "all" ? {} : { type: v }, replace: true })}
+      options={[{ value: "all", label: "Everything" }, { value: "equipment", label: "Assets" }, { value: "person", label: "People" }, { value: "request", label: "Requests" }, { value: "booking", label: "Bookings" }, ...(can("subscriptions.manage") ? [{ value: "subscription", label: "Subscriptions" }] : [])]} />}>
+      {isPending ? <div className="flex flex-col gap-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-6" />)}</div> : !groups.size ? <EmptyState icon={<HistoryIcon />} title="Nothing here yet" />
+        : [...groups].map(([title, entries]) => <Section key={title} title={title}><ActivityList entries={entries} /></Section>)}
+      {hasNextPage && <BusyButton variant="outline" className="self-center" busy={isFetchingNextPage} onClick={() => fetchNextPage()}>Load older</BusyButton>}
     </Page>
   )
 }

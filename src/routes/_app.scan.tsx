@@ -9,7 +9,7 @@ function ScanPage() {
   return (
     <Page title="Scan a label" className="max-w-md">
       <Scanner onCode={(code) => { beep(); void navigate({ to: "/s/$code", params: { code } }) }} />
-      <p className="mt-4 text-center text-[13px] text-muted-foreground">Point at the QR code on any item. Your phone's own camera app works too.</p>
+      <p className="text-center text-muted-foreground">Point at the QR code on any asset. Your phone's own camera app works too.</p>
     </Page>
   )
 }

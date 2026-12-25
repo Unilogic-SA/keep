@@ -1,9 +1,9 @@
 import { parseScan } from "@shared/domain"
-import { CameraOff, Flashlight, Keyboard } from "lucide-react"
+import { cn } from "cn"
+import { CameraOffIcon, FlashlightIcon, KeyboardIcon } from "lucide-react"
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
+import { Input } from "@/components/form"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/field"
-import { cn } from "@/lib/utils"
 
 type Detect = (video: HTMLVideoElement) => Promise<string | null>
 declare class BarcodeDetector {
@@ -106,16 +106,16 @@ export function Scanner({ onCode, className, children }: { onCode: (code: string
       <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#101216] text-white">
         <video ref={video} playsInline muted className={cn("size-full object-cover", problem && "hidden")} />
         {problem ? (
-          <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 px-8 text-center"><CameraOff className="size-7 stroke-[1.5] opacity-70" /><p role="alert" className="max-w-xs text-sm text-white/85">{problem}</p><Button variant="outline" size="sm" className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:bg-white/10" onClick={() => setAttempt(attempt + 1)}>Try again</Button></div>
+          <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 px-8 text-center"><CameraOffIcon className="size-7 stroke-[1.5] opacity-70" /><p role="alert" className="max-w-xs text-sm text-white/85">{problem}</p><Button variant="outline" size="sm" className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:bg-white/10" onClick={() => setAttempt(attempt + 1)}>Try again</Button></div>
         ) : <>
           {/* The frame is a finder eye with its corners left in: the same shape it's looking for. */}
           <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 size-full"><path d="M22 35V27a5 5 0 0 1 5-5h8M65 22h8a5 5 0 0 1 5 5v8M78 65v8a5 5 0 0 1-5 5h-8M35 78h-8a5 5 0 0 1-5-5v-8" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" /></svg>
-          {torch !== null && <button type="button" aria-pressed={torch} aria-label="Torch" onClick={toggleTorch} className={cn("absolute bottom-3 right-3 grid size-11 place-content-center rounded-full bg-black/50", torch && "bg-white text-black")}><Flashlight className="size-5" /></button>}
-          {stranger && <p role="status" className="absolute inset-x-6 top-4 rounded-full bg-black/70 px-4 py-2 text-center text-[13px]">That isn't a Keep label</p>}
+          {torch !== null && <button type="button" aria-pressed={torch} aria-label="Torch" onClick={toggleTorch} className={cn("absolute bottom-3 right-3 grid size-11 place-content-center rounded-full bg-black/50", torch && "bg-white text-black")}><FlashlightIcon className="size-5" /></button>}
+          {stranger && <p role="status" className="absolute inset-x-6 top-4 rounded-full bg-black/70 px-4 py-2 text-center text-sm">That isn't a Keep label</p>}
         </>}
         {children}
       </div>
-      {typing || problem ? <CodeEntry onCode={(c) => handler.current(c)} /> : <Button variant="ghost" size="sm" className="justify-self-center text-muted-foreground" onClick={() => setTyping(true)}><Keyboard />Type the code instead</Button>}
+      {typing || problem ? <CodeEntry onCode={(c) => handler.current(c)} /> : <Button variant="ghost" size="sm" className="justify-self-center text-muted-foreground" onClick={() => setTyping(true)}><KeyboardIcon />Type the code instead</Button>}
     </div>
   )
 }
@@ -132,7 +132,7 @@ export function CodeEntry({ onCode }: { onCode: (code: string) => void }) {
   return (
     <form onSubmit={submit} className="grid gap-1.5">
       <div className="flex gap-2"><Input autoFocus aria-label="Label code" aria-invalid={bad || undefined} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Label code, like 7KP-4HT-X9B" value={value} onChange={(e) => { setValue(e.target.value); setBad(false) }} className="font-mono uppercase placeholder:normal-case placeholder:font-sans" /><Button type="submit" variant="outline">Go</Button></div>
-      {bad && <p role="alert" className="text-[13px] text-danger-text">Codes have 9 letters and numbers. Check it against the label.</p>}
+      {bad && <p role="alert" className="text-sm text-destructive">Codes have 9 letters and numbers. Check it against the label.</p>}
     </form>
   )
 }

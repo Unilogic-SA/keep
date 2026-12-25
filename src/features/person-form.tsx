@@ -1,15 +1,15 @@
-import { canManageRole, ROLE_META, ROLES, type Role } from "@shared/domain"
-import { personSchema } from "@shared/schemas"
 import type { PersonRow } from "@shared/types"
-import { Check, Copy } from "lucide-react"
+import { canManageRole, type Role, ROLE_META, ROLES } from "@shared/domain"
+import { personSchema } from "@shared/schemas"
+import { CheckIcon, CopyIcon } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { BusyButton } from "@/components/busy-button"
+import { DatePicker } from "@/components/date-picker"
+import { DialogContent, openDialog } from "@/components/dialogs"
+import { CheckRow, Field, FormError, Input } from "@/components/form"
+import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
-import { CheckRow } from "@/components/ui/controls"
-import { openDialog } from "@/components/ui/dialogs"
-import { Field, FormError, Input } from "@/components/ui/field"
-import { DialogContent } from "@/components/ui/overlay"
-import { Picker } from "@/components/ui/picker"
 import { messageOf } from "@/lib/api"
 import { useForm } from "@/lib/form"
 import { act, useSession } from "@/lib/queries"
@@ -22,7 +22,7 @@ function LinkDialog({ title, body, url, close }: { title: string; body: string; 
       <p className="mb-3 text-sm text-muted-foreground">{body}</p>
       <div className="flex gap-2">
         <Input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Link" className="font-mono text-xs" />
-        <Button onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => toast.error("Select the link and copy it by hand."))}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy"}</Button>
+        <Button onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => toast.error("Select the link and copy it by hand."))}>{copied ? <CheckIcon /> : <CopyIcon />}{copied ? "Copied" : "Copy"}</Button>
       </div>
     </DialogContent>
   )
@@ -46,9 +46,9 @@ export async function sendReset(person: { id: string; name: string }) {
 }
 
 function PersonDialog({ person, close }: { person?: PersonRow; close: () => void }) {
-  const { member } = useSession()
+  const { member, today } = useSession()
   const [invite, setInvite] = useState(!person)
-  const form = useForm(personSchema, { name: person?.name ?? "", email: person?.email ?? "", title: person?.title ?? "", team: person?.team ?? "", role: person?.role ?? ("member" as Role), active: person?.active ?? true }, async (data) => {
+  const form = useForm(personSchema, { name: person?.name ?? "", email: person?.email ?? "", phone: person?.phone ?? "", startedOn: person?.startedOn ?? null, title: person?.title ?? "", team: person?.team ?? "", role: person?.role ?? ("member" as Role), active: person?.active ?? true }, async (data) => {
     if (person) {
       await act({ method: "PATCH", path: `/people/${person.id}`, body: data }, "Changes saved")
       return close()
@@ -62,12 +62,14 @@ function PersonDialog({ person, close }: { person?: PersonRow; close: () => void
   const locked = person?.access === "active"
   return (
     <DialogContent title={person ? `Edit ${person.name}` : "Add a person"} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
-      footer={<><Button variant="outline" onClick={close}>Cancel</Button><Button type="submit" form="person-form" busy={form.busy}>{person ? "Save changes" : v.email && invite ? "Add and invite" : "Add person"}</Button></>}>
-      <form id="person-form" onSubmit={form.submit} noValidate className="grid gap-4 sm:grid-cols-2">
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="person-form" busy={form.busy}>{person ? "Save changes" : v.email && invite ? "Add and invite" : "Add person"}</BusyButton></>}>
+      <form id="person-form" onSubmit={form.submit} noValidate className="grid gap-5 sm:grid-cols-2">
         <Field label="Name" error={e.name} className="sm:col-span-2"><Input autoFocus {...text("name")} /></Field>
-        <Field label="Email" optional={!locked} error={e.email} className="sm:col-span-2" hint={locked ? "They sign in with this, so it can't be changed here." : "Only needed if they'll sign in. Freelancers can borrow without it."}><Input type="email" disabled={locked} {...text("email")} /></Field>
-        <Field label="Job title" optional error={e.title}><Input {...text("title")} /></Field>
-        <Field label="Team" optional error={e.team}><Input {...text("team")} /></Field>
+        <Field label="Job title" optional error={e.title}><Input placeholder="Senior designer" {...text("title")} /></Field>
+        <Field label="Team" optional error={e.team}><Input placeholder="Creative" {...text("team")} /></Field>
+        <Field label="Email" optional={!locked} error={e.email} className="sm:col-span-2" hint={locked ? "They sign in with this, so it can't be changed here." : "Only needed if they'll sign in. You can assign assets to anyone."}><Input type="email" disabled={locked} {...text("email")} /></Field>
+        <Field label="Phone" optional error={e.phone}><Input type="tel" {...text("phone")} /></Field>
+        <Field label="Started on" optional error={e.startedOn}><DatePicker longRange today={today} value={v.startedOn} onChange={(startedOn) => set({ startedOn })} /></Field>
         <Field label="Role" className="sm:col-span-2" hint={ROLE_META[v.role].description} error={e.role}>
           <Picker value={v.role} onChange={(r) => r && set({ role: r as Role })} options={ROLES.map((r) => ({ value: r, label: ROLE_META[r].label, disabled: !canManageRole(member.role, r) && r !== person?.role }))} />
         </Field>

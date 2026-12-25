@@ -1,16 +1,17 @@
 import type { Condition } from "@shared/domain"
 import { useNavigate } from "@tanstack/react-router"
-import { FileSpreadsheet, TriangleAlert } from "lucide-react"
+import { cn } from "cn"
+import { FileSpreadsheetIcon, TriangleAlertIcon } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
+import { BusyButton } from "@/components/busy-button"
+import { DialogContent, openDialog } from "@/components/dialogs"
+import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
-import { openDialog } from "@/components/ui/dialogs"
-import { DialogContent } from "@/components/ui/overlay"
-import { Picker } from "@/components/ui/picker"
 import { messageOf } from "@/lib/api"
 import { downloadCsv, parseCsv } from "@/lib/csv"
 import { act } from "@/lib/queries"
-import { cn, plural } from "@/lib/utils"
+import { plural } from "@/lib/utils"
 
 /** What we can take, and the headings people tend to use for it. */
 const FIELDS = [
@@ -19,6 +20,7 @@ const FIELDS = [
   { key: "model", label: "Model", names: ["model", "model number", "model name"] },
   { key: "serial", label: "Serial number", names: ["serial", "serial number", "serial no", "s/n", "sn", "serial_number"] },
   { key: "assetTag", label: "Asset tag", names: ["asset tag", "tag", "asset id", "asset number", "id", "code"] },
+  { key: "assignedTo", label: "Assigned to", names: ["assigned to", "assigned", "assignee", "employee", "user", "owner", "holder", "with", "person", "custodian", "staff member"] },
   { key: "category", label: "Category", names: ["category", "type", "group"] },
   { key: "location", label: "Location", names: ["location", "room", "office", "storage", "site"] },
   { key: "condition", label: "Condition", names: ["condition", "state"] },
@@ -102,7 +104,7 @@ function ImportDialog({ close }: { close: () => void }) {
       const price = cell(row, "priceCents")
       return [{
         name: name.slice(0, 120), brand: cell(row, "brand").slice(0, 80), model: cell(row, "model").slice(0, 80), serial: cell(row, "serial").slice(0, 100), assetTag: cell(row, "assetTag").slice(0, 30),
-        category: cell(row, "category").slice(0, 40), location: cell(row, "location").slice(0, 60), condition: CONDITIONS[cell(row, "condition").toLowerCase()] ?? "good",
+        category: cell(row, "category").slice(0, 40), location: cell(row, "location").slice(0, 60), assignedTo: cell(row, "assignedTo").slice(0, 200), condition: CONDITIONS[cell(row, "condition").toLowerCase()] ?? "good",
         purchasedOn: date("purchasedOn"), priceCents: price ? readAmount(price) : null, vendor: cell(row, "vendor").slice(0, 100), warrantyUntil: date("warrantyUntil"), notes: cell(row, "notes").slice(0, 4000),
       }]
     })
@@ -117,44 +119,44 @@ function ImportDialog({ close }: { close: () => void }) {
         await act({ method: "POST", path: "/equipment/import", body: { rows: items.slice(done, done + 500) } })
       }
       close()
-      toast.success(`${plural(items.length, "item")} imported`, { action: { label: "Print labels", onClick: () => navigate({ to: "/labels" }) } })
-      void navigate({ to: "/equipment" })
+      toast.success(`${plural(items.length, "asset")} imported`, { action: { label: "Print labels", onClick: () => navigate({ to: "/labels" }) } })
+      void navigate({ to: "/assets" })
     } catch (error) {
-      toast.error(done ? `${done} items were imported, then it stopped: ${messageOf(error)}` : messageOf(error))
+      toast.error(done ? `${done} assets were imported, then it stopped: ${messageOf(error)}` : messageOf(error))
     } finally {
       setProgress(null)
     }
   }
 
   return (
-    <DialogContent size="lg" title="Import equipment" description="From any spreadsheet, saved as CSV"
-      footer={table && <><Button variant="outline" onClick={() => setTable(null)}>Choose another file</Button><Button busy={progress !== null} disabled={!items.length} onClick={run}>Import {plural(items.length, "item")}</Button></>}>
+    <DialogContent size="lg" title="Import assets" description="From any spreadsheet, saved as CSV"
+      footer={table && <><Button variant="outline" onClick={() => setTable(null)}>Choose another file</Button><BusyButton busy={progress !== null} disabled={!items.length} onClick={run}>Import {plural(items.length, "asset")}</BusyButton></>}>
       {!table ? (
         <div className="grid gap-4">
           <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]) }}
-            className={cn("grid place-items-center gap-2 rounded-xl border border-dashed border-input px-6 py-14 text-center hover:border-muted-foreground", over && "border-brand bg-brand-soft")}>
-            <FileSpreadsheet className="size-7 stroke-[1.5] text-muted-foreground" /><span className="font-medium">Choose a CSV file, or drop it here</span>
-            <span className="max-w-sm text-[13px] text-muted-foreground">Only a name is required. You'll match up the columns next, and any new categories and locations are created for you.</span>
+            className={cn("grid place-items-center gap-2 rounded-xl border border-dashed border-input px-6 py-14 text-center hover:border-muted-foreground", over && "border-primary bg-primary/5")}>
+            <FileSpreadsheetIcon className="size-7 stroke-[1.5] text-muted-foreground" /><span className="font-medium">Choose a CSV file, or drop it here</span>
+            <span className="max-w-sm text-sm text-muted-foreground">Only a name is required. You'll match up the columns next, and any new people, categories and locations are created for you.</span>
           </button>
           <input ref={input} type="file" accept=".csv,text/csv,text/plain,.tsv" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = "" }} />
-          <Button variant="link" size="inline" className="justify-self-start text-[13px]" onClick={() => downloadCsv("keep-template", FIELDS.map((f) => f.label), [["Sony FX3", "Sony", "ILME-FX3", "S01-1234567", "", "Cameras", "Studio", "Good", "2025-03-14", 74999, "Orms", "2027-03-14", "Two batteries in the case"]])}>Download a template</Button>
+          <Button variant="link"  className="justify-self-start text-sm" onClick={() => downloadCsv("keep-template", FIELDS.map((f) => f.label), [["Sony FX3", "Sony", "ILME-FX3", "S01-1234567", "", "Thandi Nkosi", "Cameras", "Studio", "Good", "2025-03-14", 74999, "Orms", "2027-03-14", "Two batteries in the case"]])}>Download a template</Button>
         </div>
       ) : (
         <div className="grid gap-5">
           <div className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
             {FIELDS.map((f) => (
-              <label key={f.key} className="grid grid-cols-[6.5rem_1fr] items-center gap-2 text-[13px]"><span className={cn(map[f.key] === undefined && "text-muted-foreground")}>{f.label}</span>
+              <label key={f.key} className="grid grid-cols-[6.5rem_1fr] items-center gap-2 text-sm"><span className={cn(map[f.key] === undefined && "text-muted-foreground")}>{f.label}</span>
                 <Picker clearable={f.key !== "name"} label={f.label} value={map[f.key] ?? null} onChange={(v) => setMap({ ...map, [f.key]: v ?? undefined })} placeholder="Not in this file" options={table[0]!.map((h, i) => ({ value: String(i), label: h || `Column ${i + 1}`, hint: table[1]?.[i]?.slice(0, 18) }))} />
               </label>
             ))}
           </div>
-          {problems.length > 0 && <div className="rounded-md bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text"><p className="flex items-center gap-2 font-medium"><TriangleAlert className="size-4" />{plural(problems.length, "thing")} to check</p><ul className="mt-1 max-h-28 overflow-y-auto pl-6">{problems.slice(0, 50).map((p) => <li key={p}>{p}</li>)}</ul></div>}
+          {problems.length > 0 && <div className="rounded-md bg-warning/10 px-3 py-2.5 text-sm text-foreground"><p className="flex items-center gap-2 font-medium"><TriangleAlertIcon className="size-4" />{plural(problems.length, "thing")} to check</p><ul className="mt-1 max-h-28 overflow-y-auto pl-6">{problems.slice(0, 50).map((p) => <li key={p}>{p}</li>)}</ul></div>}
           <div className="overflow-x-auto rounded-md border">
-            <table className="w-full text-left text-[13px]"><thead className="border-b bg-muted text-xs text-muted-foreground"><tr>{["Name", "Category", "Location", "Bought on", "Price"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-              <tbody>{items.slice(0, 5).map((r, i) => <tr key={i} className="border-b last:border-0"><td className="px-3 py-2 font-medium">{r.name}</td><td className="px-3 py-2">{r.category}</td><td className="px-3 py-2">{r.location}</td><td className="px-3 py-2">{r.purchasedOn}</td><td className="px-3 py-2 tabular-nums">{r.priceCents !== null && (r.priceCents / 100).toLocaleString()}</td></tr>)}</tbody>
+            <table className="w-full text-left text-sm"><thead className="border-b bg-muted text-xs text-muted-foreground"><tr>{["Name", "Assigned to", "Category", "Location", "Price"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+              <tbody>{items.slice(0, 5).map((r, i) => <tr key={i} className="border-b last:border-0"><td className="px-3 py-2 font-medium">{r.name}</td><td className="px-3 py-2">{r.assignedTo}</td><td className="px-3 py-2">{r.category}</td><td className="px-3 py-2">{r.location}</td><td className="px-3 py-2 tabular-nums">{r.priceCents !== null && (r.priceCents / 100).toLocaleString()}</td></tr>)}</tbody>
             </table>
           </div>
-          {progress && <p role="status" className="text-[13px] text-muted-foreground">{progress}…</p>}
+          {progress && <p role="status" className="text-sm text-muted-foreground">{progress}…</p>}
         </div>
       )}
     </DialogContent>

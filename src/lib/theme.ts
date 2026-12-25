@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from "react"
 
+/** Light unless someone chooses otherwise, whatever their device is set to. */
 export type Theme = "light" | "dark" | "system"
 const listeners = new Set<() => void>()
 const media = matchMedia("(prefers-color-scheme: dark)")
 
 const read = (): Theme => {
   try {
-    return (localStorage.getItem("keep.theme") as Theme | null) ?? "system"
+    return (localStorage.getItem("keep.theme") as Theme | null) ?? "light"
   } catch {
-    return "system"
+    return "light"
   }
 }
 
@@ -16,7 +17,7 @@ function apply() {
   const theme = read()
   const dark = theme === "dark" || (theme === "system" && media.matches)
   document.documentElement.classList.toggle("dark", dark)
-  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? "#101113" : "#f7f8fa"
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? "#0a0a0a" : "#fafafa"
 }
 media.addEventListener("change", apply)
 

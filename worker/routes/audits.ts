@@ -41,7 +41,7 @@ export const auditRoutes = new Hono<AppEnv>()
       db.select({ name: categories.name }).from(categories).where(eq(categories.id, categoryId ?? "")),
       db.select({ name: locations.name }).from(locations).where(eq(locations.id, locationId ?? "")),
     ])
-    if (!items.length) throw new ApiError(422, "There's no equipment in that selection to count.")
+    if (!items.length) throw new ApiError(422, "There are no assets in that selection to count.")
     const id = newId()
     await batch(db, [
       db.insert(audits).values({ id, orgId: org.id, name, scope: [cats[0]?.name, locs[0]?.name].filter(Boolean).join(" in ") || "Everything", startedBy: member.id, createdAt: Date.now() }),
@@ -71,11 +71,11 @@ export const auditRoutes = new Hono<AppEnv>()
       if (!code) throw new ApiError(422, "That isn't a Keep label.")
       const [tag] = await db.select().from(tags).where(and(eq(tags.code, code), eq(tags.orgId, org.id)))
       if (!tag) throw new ApiError(404, "That label belongs to someone else, or it was replaced.")
-      if (!tag.equipmentId) throw new ApiError(409, "That label isn't on an item yet.")
+      if (!tag.equipmentId) throw new ApiError(409, "That label isn't on anything yet.")
       equipmentId = tag.equipmentId
     }
     const [item] = await db.select().from(equipment).where(and(eq(equipment.id, equipmentId), eq(equipment.orgId, org.id)))
-    if (!item) throw notFound("That item")
+    if (!item) throw notFound("That asset")
     const [existing] = await db.select().from(auditItems).where(and(eq(auditItems.auditId, audit.id), eq(auditItems.equipmentId, item.id)))
     const outcome = existing?.scannedAt ? "already" : existing ? "found" : "extra"
     const now = Date.now()

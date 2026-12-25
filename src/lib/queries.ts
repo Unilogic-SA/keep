@@ -18,7 +18,7 @@ const expired = (error: unknown) => {
 
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: expired }),
-    defaultOptions: {
+  defaultOptions: {
     queries: {
       staleTime: 20_000, gcTime: 30 * 60_000,
       retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
@@ -67,9 +67,9 @@ export const activityQuery = (type?: string) => infiniteQueryOptions({
   initialPageParam: 0,
   getNextPageParam: (last) => (last.length === 60 ? last.at(-1)!.createdAt : undefined),
 })
-export const conflictsQuery = (ids: string[], from: string, to: string, ignore?: string) => queryOptions({
-  queryKey: ["conflicts", ids, from, to, ignore],
-  queryFn: () => api<Conflict[]>("POST", `/equipment/conflicts?${new URLSearchParams({ from, ...(to ? { to } : {}), ...(ignore ? { ignore } : {}) })}`, { ids }),
+export const conflictsQuery = (ids: string[], from: string, to: string, { ignore, moving }: { ignore?: string; moving?: boolean } = {}) => queryOptions({
+  queryKey: ["conflicts", ids, from, to, ignore, moving],
+  queryFn: () => api<Conflict[]>("POST", `/equipment/conflicts?${new URLSearchParams({ from, ...(to ? { to } : {}), ...(ignore ? { ignore } : {}), ...(moving ? { moving: "1" } : {}) })}`, { ids }),
   enabled: ids.length > 0 && Boolean(from), staleTime: 0,
 })
 

@@ -1,8 +1,8 @@
 import { workspaceCreateSchema } from "@shared/schemas"
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { Button } from "@/components/ui/button"
-import { Field, FormError, Input } from "@/components/ui/field"
-import { Picker } from "@/components/ui/picker"
+import { BusyButton } from "@/components/busy-button"
+import { Field, FieldGroup, FormError, Input } from "@/components/form"
+import { Picker } from "@/components/picker"
 import { AuthLayout, textLink } from "@/features/auth-layout"
 import { enter } from "@/features/session"
 import { api } from "@/lib/api"
@@ -24,16 +24,16 @@ function Welcome() {
     enter("/")
   })
   return (
-    <AuthLayout title="New workspace" intro="Each workspace has its own equipment, people and settings." workspace={form.values.workspace}
+    <AuthLayout title="New workspace" intro="Each workspace has its own people, assets and look." workspace={form.values.workspace}
       footer={<><button type="button" className={textLink} onClick={() => api("POST", "/auth/logout").then(() => enter("/login"))}>Sign out</button> or <a href="/" className={textLink}>go back</a></>}>
-      <form onSubmit={form.submit} noValidate className="grid gap-4">
+      <form onSubmit={form.submit} noValidate><FieldGroup>
         <div className="grid grid-cols-[1fr_6.5rem] gap-3">
-          <Field label="Agency name" error={form.errors.workspace}><Input autoFocus maxLength={60} {...form.text("workspace")} /></Field>
+          <Field label="Company name" error={form.errors.workspace}><Input autoFocus maxLength={60} {...form.text("workspace")} /></Field>
           <Field label="Currency"><Picker value={form.values.currency} onChange={(v) => v && form.set({ currency: v as typeof form.values.currency })} options={currencyOptions} /></Field>
         </div>
         <FormError>{form.error}</FormError>
-        <Button type="submit" size="lg" busy={form.busy}>Create workspace</Button>
-      </form>
+        <BusyButton type="submit" size="lg" busy={form.busy}>Create workspace</BusyButton>
+      </FieldGroup></form>
     </AuthLayout>
   )
 }

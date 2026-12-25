@@ -1,15 +1,18 @@
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { Bell, CalendarRange, Clock, CreditCard, Inbox, type LucideIcon, Package, ShieldCheck, Undo2, Wrench } from "lucide-react"
+import { cn } from "cn"
+import { BellIcon, CalendarRangeIcon, ClockIcon, CreditCardIcon, InboxIcon, type LucideIcon, PackageIcon, ShieldCheckIcon, Undo2Icon, WrenchIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
-import { Empty, Skeleton } from "@/components/ui/display"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/overlay"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Skeleton } from "@/components/ui/skeleton"
 import { timeAgo } from "@/lib/format"
 import { meQuery, notificationsQuery, queryClient, useAct } from "@/lib/queries"
-import { cn } from "@/lib/utils"
 
-const ICONS: Record<string, LucideIcon> = { request: Inbox, checkout: Package, return: Undo2, due: Clock, overdue: Clock, warranty: ShieldCheck, service: Wrench, renewal: CreditCard, booking: CalendarRange }
+const ICONS: Record<string, LucideIcon> = {
+  request: InboxIcon, checkout: PackageIcon, return: Undo2Icon, due: ClockIcon, overdue: ClockIcon, warranty: ShieldCheckIcon, service: WrenchIcon, renewal: CreditCardIcon, booking: CalendarRangeIcon,
+}
 
 export function Notifications({ unread }: { unread: number }) {
   const [open, setOpen] = useState(false)
@@ -27,29 +30,29 @@ export function Notifications({ unread }: { unread: number }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative shrink-0" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
-          <Bell className="size-4.5" />{unread > 0 && <span className="absolute right-2 top-1.5 size-2.5 rounded-full border-2 border-canvas bg-brand" />}
+          <BellIcon />{unread > 0 && <span className="absolute top-1 right-1 size-2.5 rounded-full border-2 border-background bg-primary pointer-coarse:top-2 pointer-coarse:right-2" />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex max-h-[min(32rem,75dvh)] w-[min(23rem,calc(100vw-1rem))] flex-col">
-        <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
-          <h2 className="font-semibold">Notifications</h2>
-          {unread > 0 && <button type="button" className="text-[13px] font-medium text-brand-text hover:underline" onClick={() => run({ method: "POST", path: "/notifications/read" })}>Mark all read</button>}
+      <PopoverContent align="end" className="max-h-[min(32rem,75dvh)] w-[min(23rem,calc(100vw-1rem))] gap-0 p-0">
+        <div className="flex h-11 shrink-0 items-center justify-between border-b pr-1.5 pl-3.5">
+          <h2 className="font-medium">Notifications</h2>
+          {unread > 0 && <Button variant="ghost" size="sm" onClick={() => run({ method: "POST", path: "/notifications/read" })}>Mark all read</Button>}
         </div>
-        <div className="min-h-0 overflow-y-auto p-1 scrollbar-thin">
-          {!data && <div className="grid gap-2 p-3"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>}
-          {data?.length === 0 && <Empty className="py-10" icon={<Bell />} title="You're all caught up">Requests, due dates and renewals will show up here.</Empty>}
+        <div className="min-h-0 scrollbar-thin overflow-y-auto p-1">
+          {!data && <div className="flex flex-col gap-2 p-2"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>}
+          {data?.length === 0 && <EmptyState className="py-8" icon={<BellIcon />} title="You're all caught up">Requests, due dates and renewals will show up here.</EmptyState>}
           {data?.map((n) => {
-            const Icon = ICONS[n.kind] ?? Bell
+            const Icon = ICONS[n.kind] ?? BellIcon
             return (
-              <button key={n.id} type="button" className="flex w-full gap-3 rounded-md px-3 py-2.5 text-left hover:bg-foreground/5"
+              <button key={n.id} type="button" className="flex w-full gap-3 rounded-md px-2.5 py-2 text-left outline-none hover:bg-muted focus-visible:bg-muted"
                 onClick={() => { setOpen(false); if (!n.readAt) void run({ method: "POST", path: `/notifications/read?id=${n.id}` }); void navigate({ href: n.link }) }}>
-                <Icon className={cn("mt-0.5 size-4 shrink-0", n.readAt ? "text-muted-foreground" : "text-brand-text")} />
+                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block text-[13px] leading-5", !n.readAt && "font-medium")}>{n.title}</span>
-                  {n.body && <span className="line-clamp-2 text-[13px] leading-5 text-muted-foreground">{n.body}</span>}
+                  <span className={cn("block", !n.readAt && "font-medium")}>{n.title}</span>
+                  {n.body && <span className="line-clamp-2 text-muted-foreground">{n.body}</span>}
                   <span className="text-xs text-muted-foreground">{timeAgo(n.createdAt)}</span>
                 </span>
-                {!n.readAt && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" role="img" aria-label="Unread" />}
+                {!n.readAt && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" role="img" aria-label="Unread" />}
               </button>
             )
           })}

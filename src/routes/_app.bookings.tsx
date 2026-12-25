@@ -2,22 +2,29 @@ import { addDays, daysBetween } from "@shared/domain"
 import type { BookingInfo, EquipmentRow } from "@shared/types"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { CalendarRange, ChevronLeft, ChevronRight, Plus } from "lucide-react"
+import { cn } from "cn"
+import { CalendarRangeIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, GanttChartIcon, ListIcon, PlusIcon } from "lucide-react"
 import { useMemo, useState } from "react"
-import { AssetTag } from "@/components/brand"
-import { Thumb } from "@/components/item-thumb"
+import { BusyButton } from "@/components/busy-button"
+import { confirm, SidePanel } from "@/components/dialogs"
+import { EmptyState } from "@/components/empty-state"
+import { Choice } from "@/components/form"
 import { Page } from "@/components/page"
+import { PersonAvatar } from "@/components/person"
+import { Facts, Row, Rows, RowText, Section } from "@/components/section"
+import { Thumb } from "@/components/thumb"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/controls"
-import { confirm } from "@/components/ui/dialogs"
-import { Avatar, Badge, Empty, Facts, Skeleton } from "@/components/ui/display"
-import { Dialog, DialogContent } from "@/components/ui/overlay"
+import { ButtonGroup } from "@/components/ui/button-group"
+import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { openBooking } from "@/features/booking-form"
 import { formatDate, formatRange } from "@/lib/format"
-import { BookingStatusBadge, EquipmentStatusBadge } from "@/lib/meta"
+import { AssetStatusBadge, BookingStatusBadge } from "@/lib/meta"
 import { bookingsQuery, useAct, useCatalog, useEquipment, useSession } from "@/lib/queries"
 import { strings } from "@/lib/search"
-import { cn, plural, store } from "@/lib/utils"
+import { plural, store } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/bookings")({ validateSearch: strings("id"), component: Bookings })
 
@@ -44,24 +51,29 @@ function Bookings() {
   const current = [...(data ?? []), ...(linked ?? [])].find((b) => b.id === id)
 
   return (
-    <Page title="Bookings" wide actions={<Button onClick={() => openBooking()}><Plus />New booking</Button>}>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Segmented label="View" value={mode} onChange={(m) => { setMode(m); store.set("bookings", m) }} options={[{ value: "timeline", label: "Timeline" }, { value: "list", label: "List" }]} />
-        {can("bookings.manage") && <Segmented label="Whose" value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} options={[{ value: "all", label: "Everyone" }, { value: "mine", label: "Mine" }]} />}
-        {mode === "timeline" && <div className="ml-auto flex items-center gap-1.5">
-          <span className="mr-2 text-[13px] text-muted-foreground max-sm:hidden">{formatRange(start, to)}</span>
-          <Button variant="outline" size="icon-sm" aria-label="Earlier" onClick={() => setStart(addDays(start, -7))}><ChevronLeft /></Button>
-          <Button variant="outline" size="sm" onClick={() => setStart(monday(today))}>Today</Button>
-          <Button variant="outline" size="icon-sm" aria-label="Later" onClick={() => setStart(addDays(start, 7))}><ChevronRight /></Button>
-        </div>}
-      </div>
-      {isPending ? <div className="grid gap-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-11" />)}</div>
+    <Page title="Bookings"
+      tabs={<div className="flex flex-wrap items-center gap-2">
+        <Choice label="View" value={mode} onChange={(m) => { setMode(m); store.set("bookings", m) }} options={[{ value: "timeline", label: "Timeline", icon: <GanttChartIcon /> }, { value: "list", label: "List", icon: <ListIcon /> }]} />
+        {can("bookings.manage") && <Choice label="Whose" value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} options={[{ value: "all", label: "Everyone" }, { value: "mine", label: "Mine" }]} />}
+        {mode === "timeline" && <>
+          <ButtonGroup>
+            <Button variant="outline" size="icon" aria-label="Earlier" onClick={() => setStart(addDays(start, -7))}><ChevronLeftIcon /></Button>
+            <Button variant="outline" onClick={() => setStart(monday(today))}>Today</Button>
+            <Button variant="outline" size="icon" aria-label="Later" onClick={() => setStart(addDays(start, 7))}><ChevronRightIcon /></Button>
+          </ButtonGroup>
+          <span className="text-muted-foreground max-sm:hidden">{formatRange(start, to)}</span>
+        </>}
+      </div>}
+      actions={<Button onClick={() => openBooking()}><PlusIcon data-icon="inline-start" />New booking</Button>}>
+      {isPending ? <div className="flex flex-col gap-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-11" />)}</div>
         : mode === "timeline" ? <Timeline start={start} days={days} bookings={list.filter((b) => b.status !== "cancelled" && b.status !== "returned")} mine={mine} onOpen={open} />
         : <BookingList list={list} onOpen={open} />}
-      <Dialog open={Boolean(current)} onOpenChange={(o) => !o && open(undefined)}>{current && <BookingSheet booking={current} close={() => open(undefined)} />}</Dialog>
+      {current && <BookingDetail booking={current} close={() => open(undefined)} />}
     </Page>
   )
 }
+
+const NOTHING = "For a shoot, a pitch or a trip. Book something ahead and nobody else can take it on those days."
 
 type Bar = { key: string; from: string; to: string; label: string; tone: "booked" | "out" | "late"; bookingId?: string; note: string }
 
@@ -94,38 +106,39 @@ function Timeline({ start, days, bookings, mine, onOpen }: { start: string; days
     return equipment.filter((e) => byItem.has(e.id)).map((e) => ({ item: e, bars: byItem.get(e.id)! })).sort((a, b) => a.bars[0]!.from.localeCompare(b.bars[0]!.from) || a.item.name.localeCompare(b.item.name))
   }, [equipment, bookings, start, end, today, people, mine, member.id])
 
-  if (!rows.length) return <Empty className="py-20" icon={<CalendarRange />} title="Nothing booked in these weeks" action={<Button variant="outline" onClick={() => openBooking()}>New booking</Button>}>Book equipment ahead and nobody else can take it on those days.</Empty>
+  if (!rows.length) return <EmptyState className="py-20" icon={<CalendarRangeIcon />} title="Nothing booked in these weeks" action={<Button variant="outline" onClick={() => openBooking()}>New booking</Button>}>{NOTHING}</EmptyState>
   const grid = { gridTemplateColumns: `13rem repeat(${days}, minmax(2.5rem, 1fr))` }
   return (
-    <div className="overflow-x-auto rounded-xl border bg-background scrollbar-thin">
-      <div className="min-w-fit">
+    <Card className="gap-0 py-0">
+      <div className="scrollbar-thin overflow-x-auto"><div className="min-w-fit">
         <div className="grid border-b text-center text-xs text-muted-foreground" style={grid}>
-          <div className="sticky left-0 z-3 border-r bg-background" />
-          {columns.map((d) => <div key={d} className={cn("py-2", isWeekend(d) && "bg-muted/70", d === today && "font-semibold text-brand-text")}><span className="block">{weekday.format(utc(d))}</span><span className={cn("mx-auto mt-0.5 grid size-6 place-content-center rounded-full text-[13px] tabular-nums text-foreground", d === today && "bg-brand text-white")}>{Number(d.slice(8))}</span></div>)}
+          <div className="sticky left-0 z-3 border-r bg-card" />
+          {columns.map((d) => <div key={d} className={cn("py-2", isWeekend(d) && "bg-muted/60", d === today && "text-foreground")}><span className="block">{weekday.format(utc(d))}</span><span className={cn("mx-auto mt-0.5 grid size-6 place-content-center rounded-full text-sm tabular-nums text-foreground", d === today && "bg-primary font-medium text-primary-foreground")}>{Number(d.slice(8))}</span></div>)}
         </div>
         {rows.map(({ item, bars }) => (
           <div key={item.id} className="relative grid h-12 border-b last:border-0" style={grid}>
-            <div className="sticky left-0 z-3 flex min-w-0 items-center gap-2.5 border-r bg-background px-3"><Thumb fileId={item.photoFileId} icon={category.get(item.categoryId ?? "")?.icon} className="size-7" /><span className="truncate text-[13px] font-medium" title={item.name}>{item.name}</span></div>
-            {columns.map((d, i) => <button key={d} type="button" tabIndex={-1} aria-label={`Book ${item.name} from ${formatDate(d)}`} disabled={d < today} onClick={() => openBooking({ equipmentIds: [item.id], startsOn: d })} style={{ gridColumn: i + 2, gridRow: 1 }} className={cn("border-r border-border/50 last:border-0 enabled:hover:bg-brand-soft/70", isWeekend(d) && "bg-muted/70")} />)}
+            <div className="sticky left-0 z-3 flex min-w-0 items-center gap-2.5 border-r bg-card px-3"><Thumb fileId={item.photoFileId} icon={category.get(item.categoryId ?? "")?.icon} className="size-7" /><span className="truncate font-medium" title={item.name}>{item.name}</span></div>
+            {columns.map((d, i) => <button key={d} type="button" tabIndex={-1} aria-label={`Book ${item.name} from ${formatDate(d)}`} disabled={d < today} onClick={() => openBooking({ equipmentIds: [item.id], startsOn: d })} style={{ gridColumn: i + 2, gridRow: 1 }} className={cn("border-r border-border/50 last:border-0 enabled:hover:bg-accent", isWeekend(d) && "bg-muted/60")} />)}
             {bars.map((b) => {
               const a = Math.max(0, daysBetween(start, b.from)), z = Math.min(days - 1, daysBetween(start, b.to))
               return (
                 <button key={b.key} type="button" title={b.note} onClick={() => b.bookingId && onOpen(b.bookingId)} style={{ gridColumn: `${a + 2} / ${z + 3}`, gridRow: 1 }}
-                  className={cn("z-1 mx-0.5 my-2 flex min-w-0 items-center rounded-md px-2 text-left text-xs font-medium",
-                    { booked: "bg-brand-soft text-brand-text ring-1 ring-inset ring-brand/35 hover:ring-brand", out: "bg-brand text-white hover:bg-brand/90", late: "bg-danger text-white" }[b.tone], b.from < start && "ml-0 rounded-l-none", b.to > end && "mr-0 rounded-r-none", !b.bookingId && "cursor-default!")}>
+                  className={cn("z-1 mx-0.5 my-2 flex min-w-0 items-center rounded-md px-2 text-left text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    TONE[b.tone], b.from < start && "ml-0 rounded-l-none", b.to > end && "mr-0 rounded-r-none", !b.bookingId && "cursor-default!")}>
                   <span className="truncate">{b.tone === "late" ? `Overdue: ${b.label}` : b.label}</span>
                 </button>
               )
             })}
           </div>
         ))}
+      </div></div>
+      <div className="flex flex-wrap gap-4 border-t bg-muted/50 px-4 py-2.5 text-xs text-muted-foreground">
+        {([["booked", "Booked"], ["out", "Out now"], ["late", "Overdue"]] as const).map(([tone, label]) => <span key={tone} className="flex items-center gap-1.5"><span className={cn("size-3 rounded-sm", TONE[tone])} />{label}</span>)}
       </div>
-      <div className="flex flex-wrap gap-4 border-t px-4 py-2.5 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-brand-soft ring-1 ring-inset ring-brand/35" />Booked</span><span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-brand" />Out</span><span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-danger" />Overdue</span>
-      </div>
-    </div>
+    </Card>
   )
 }
+const TONE = { booked: "bg-primary/12 text-foreground ring-1 ring-inset ring-primary/30", out: "bg-primary text-primary-foreground", late: "bg-destructive text-white" }
 
 function BookingList({ list, onOpen }: { list: BookingInfo[]; onOpen: (id: string) => void }) {
   const { today } = useSession()
@@ -135,16 +148,25 @@ function BookingList({ list, onOpen }: { list: BookingInfo[]; onOpen: (id: strin
     { title: "Coming up", rows: list.filter((b) => b.status === "booked" && b.startsOn > today).sort((a, b) => a.startsOn.localeCompare(b.startsOn)) },
     { title: "Past 30 days", rows: list.filter((b) => b.status === "returned" || b.status === "cancelled" || (b.status === "booked" && b.endsOn < today)).sort((a, b) => b.startsOn.localeCompare(a.startsOn)) },
   ].filter((g) => g.rows.length)
-  if (!groups.length) return <Empty className="py-20" icon={<CalendarRange />} title="No bookings yet" action={<Button variant="outline" onClick={() => openBooking()}>New booking</Button>}>Book equipment ahead and nobody else can take it on those days.</Empty>
-  return <div className="grid gap-7">{groups.map((g) => (
-    <section key={g.title}><h2 className="mb-1 text-[13px] font-medium text-muted-foreground">{g.title}</h2><ul className="border-t">{g.rows.map((b) => {
-      const who = member.get(b.memberId ?? "")?.name ?? "Someone who left"
-      return <li key={b.id} className="border-b"><button type="button" onClick={() => onOpen(b.id)} className="flex min-h-15 w-full items-center gap-3 px-2 py-2.5 text-left hover:bg-muted/60"><Avatar name={who} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.title}</span><span className="block truncate text-[13px] text-muted-foreground">{who}, {plural(b.equipmentIds.length, "item")}</span></span><span className="shrink-0 text-right text-[13px]"><span className="block">{formatRange(b.startsOn, b.endsOn)}</span>{b.status === "out" && b.endsOn < today && <span className="font-medium text-danger-text">Overdue</span>}</span><span className={cn("flex justify-end sm:w-24", b.status === "booked" && "max-sm:hidden")}><BookingStatusBadge status={b.status} /></span></button></li>
-    })}</ul></section>
-  ))}</div>
+  if (!groups.length) return <EmptyState className="py-20" icon={<CalendarRangeIcon />} title="No bookings yet" action={<Button variant="outline" onClick={() => openBooking()}>New booking</Button>}>{NOTHING}</EmptyState>
+  return groups.map((g) => (
+    <Section key={g.title} flush title={g.title} count={g.rows.length}>
+      <Rows>{g.rows.map((b) => {
+        const who = member.get(b.memberId ?? "")?.name ?? "Someone who left"
+        return (
+          <li key={b.id}><Row asChild><button type="button" onClick={() => onOpen(b.id)} className="cursor-pointer text-left hover:bg-muted/50">
+            <PersonAvatar name={who} /><RowText title={b.title}>{who}, {plural(b.equipmentIds.length, "asset")}</RowText>
+            <span className="shrink-0 text-muted-foreground">{formatRange(b.startsOn, b.endsOn)}</span>
+            <span className="flex justify-end max-sm:hidden sm:w-24">{b.status === "out" && b.endsOn < today ? <Overdue /> : <BookingStatusBadge status={b.status} />}</span>
+          </button></Row></li>
+        )
+      })}</Rows>
+    </Section>
+  ))
 }
+const Overdue = () => <Badge variant="destructive"><ClockIcon />Overdue</Badge>
 
-function BookingSheet({ booking: b, close }: { booking: BookingInfo; close: () => void }) {
+function BookingDetail({ booking: b, close }: { booking: BookingInfo; close: () => void }) {
   const { member, today, can } = useSession()
   const { member: people, category } = useCatalog()
   const { data: equipment = [] } = useEquipment()
@@ -153,17 +175,20 @@ function BookingSheet({ booking: b, close }: { booking: BookingInfo; close: () =
   const mine = b.memberId === member.id
   const items = b.equipmentIds.map((id) => equipment.find((e) => e.id === id)).filter((e): e is EquipmentRow => Boolean(e))
   const elsewhere = items.filter((i) => i.status !== "available")
-  const cancel = async () => { if (await confirm({ title: `Cancel ${b.title}?`, body: "The equipment becomes free for other people on those days.", action: "Cancel booking", danger: true }) && await run({ method: "POST", path: `/bookings/${b.id}/cancel` }, "Booking cancelled")) close() }
+  const cancel = async () => { if (await confirm({ title: `Cancel ${b.title}?`, body: "The assets become free for other people on those days.", action: "Cancel booking", danger: true }) && await run({ method: "POST", path: `/bookings/${b.id}/cancel` }, "Booking cancelled")) close() }
   return (
-    <DialogContent side title={b.title} footer={(manage || mine) && (b.status === "booked" || (b.status === "out" && manage)) && <>
-      {b.status === "booked" && <><Button variant="danger-ghost" className="mr-auto" onClick={cancel}>Cancel booking</Button><Button variant="outline" onClick={() => { close(); openBooking({ booking: b }) }}>Edit</Button></>}
-      {b.status === "booked" && manage && b.startsOn <= addDays(today, 1) && b.endsOn >= today && <Button busy={busy} disabled={elsewhere.length > 0} onClick={() => run({ method: "POST", path: `/bookings/${b.id}/checkout` }, `${plural(items.length, "item")} checked out`)}>Check out</Button>}
-      {b.status === "out" && manage && <Button busy={busy} onClick={() => run({ method: "POST", path: `/bookings/${b.id}/return` }, "Everything's back")}>Return everything</Button>}
+    <SidePanel open onClose={close} title={b.title} description={formatRange(b.startsOn, b.endsOn)} footer={(manage || mine) && (b.status === "booked" || (b.status === "out" && manage)) && <>
+      {b.status === "booked" && <><Button variant="ghost" className="mr-auto" onClick={cancel}>Cancel booking</Button><Button variant="outline" onClick={() => { close(); openBooking({ booking: b }) }}>Edit</Button></>}
+      {b.status === "booked" && manage && b.startsOn <= addDays(today, 1) && b.endsOn >= today && <BusyButton busy={busy} disabled={elsewhere.length > 0} onClick={() => run({ method: "POST", path: `/bookings/${b.id}/checkout` }, `${plural(items.length, "asset")} handed out`)}>Hand out</BusyButton>}
+      {b.status === "out" && manage && <BusyButton busy={busy} onClick={() => run({ method: "POST", path: `/bookings/${b.id}/return` }, "Everything's back")}>Return everything</BusyButton>}
     </>}>
-      <Facts items={[["Status", <span className="flex gap-1.5"><BookingStatusBadge status={b.status} />{b.status === "out" && b.endsOn < today && <Badge tone="danger">Overdue</Badge>}</span>], ["Dates", formatRange(b.startsOn, b.endsOn)], ["For", people.get(b.memberId ?? "")?.name ?? "Someone who left"], ["Notes", b.notes && <span className="whitespace-pre-wrap">{b.notes}</span>]]} />
-      <h3 className="mb-1 mt-6 text-[13px] font-medium">{plural(items.length, "item")}</h3>
-      <ul className="border-t">{items.map((e) => <li key={e.id} className="flex items-center gap-3 border-b py-2.5"><Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} /><Link to="/equipment/$id" params={{ id: e.id }} className="min-w-0 flex-1 truncate font-medium hover:underline">{e.name}</Link><AssetTag className="max-sm:hidden">{e.assetTag}</AssetTag><EquipmentStatusBadge status={e.status} condition={e.condition} /></li>)}</ul>
-      {b.status === "booked" && b.startsOn <= today && elsewhere.length > 0 && <p className="mt-3 text-[13px] text-warn-text">{elsewhere.map((e) => e.name).join(", ")} {elsewhere.length === 1 ? "isn't" : "aren't"} here yet, so this can't be checked out.</p>}
-    </DialogContent>
+      <div className="flex flex-col gap-6">
+        <Facts items={[["Status", b.status === "out" && b.endsOn < today ? <Overdue /> : <BookingStatusBadge status={b.status} />], ["For", people.get(b.memberId ?? "")?.name ?? "Someone who left"], ["Notes", b.notes && <span className="whitespace-pre-wrap">{b.notes}</span>]]} />
+        {b.status === "booked" && b.startsOn <= today && elsewhere.length > 0 && <Alert><ClockIcon /><AlertDescription>{elsewhere.map((e) => e.name).join(", ")} {elsewhere.length === 1 ? "isn't" : "aren't"} here yet, so this can't be handed out.</AlertDescription></Alert>}
+        <Section flush title="Assets" count={items.length}>
+          <Rows>{items.map((e) => <li key={e.id}><Row><Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} /><RowText title={<Link to="/assets/$id" params={{ id: e.id }} className="hover:underline">{e.name}</Link>}>{e.assetTag}</RowText><AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} /></Row></li>)}</Rows>
+        </Section>
+      </div>
+    </SidePanel>
   )
 }

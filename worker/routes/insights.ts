@@ -52,7 +52,7 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
 
   const attention: AttentionItem[] = []
   for (const e of flagged) {
-    const link = `/equipment/${e.id}`
+    const link = `/assets/${e.id}`
     if (e.dueOn && e.dueOn < today) attention.push({ kind: "overdue", id: e.id, title: e.name, detail: `${e.holder ?? "Someone"} was due to return it ${relativeDay(today, e.dueOn)}`, date: e.dueOn, link })
     if (e.nextServiceOn && e.nextServiceOn <= addDays(today, 14)) attention.push({ kind: "service", id: e.id, title: e.name, detail: `Service ${e.nextServiceOn < today ? "was due" : "due"} ${relativeDay(today, e.nextServiceOn)}`, date: e.nextServiceOn, link })
     if (e.warrantyUntil && e.warrantyUntil >= today && e.warrantyUntil <= soon) attention.push({ kind: "warranty", id: e.id, title: e.name, detail: `Warranty ends ${relativeDay(today, e.warrantyUntil)}`, date: e.warrantyUntil, link })

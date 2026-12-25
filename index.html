@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Keep</title>
-    <meta name="description" content="Equipment, bookings and subscriptions for agencies." />
+    <meta name="description" content="Every asset your team uses, and who has it." />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#f7f8fa" />
+    <meta name="theme-color" content="#fafafa" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -14,10 +14,10 @@
     <script>
       (function (w, d) {
         try {
-          var t = localStorage.getItem("keep.theme") || "system"
+          var t = localStorage.getItem("keep.theme") || "light"
           var dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
           d.classList.toggle("dark", dark)
-          document.querySelector('meta[name="theme-color"]').content = dark ? "#101113" : "#f7f8fa"
+          document.querySelector('meta[name="theme-color"]').content = dark ? "#0a0a0a" : "#fafafa"
         } catch (e) {}
         // Right after a release, a page can ask for app files that aren't there yet or any more. Cloudflare sends
         // this page instead, and browsers may keep that for a year. So fetch every file afresh, then reload.
@@ -28,7 +28,7 @@
             if (tries.length > 9) return false
             sessionStorage.setItem("keep.repair", JSON.stringify(tries.concat(now)))
             setTimeout(function () {
-              var files = performance.getEntriesByType("resource").filter(function (r) { return r.name.indexOf("/assets/") > 0 })
+              var files = performance.getEntriesByType("resource").filter(function (r) { return r.name.indexOf("/static/") > 0 })
               Promise.all(files.map(function (r) { return fetch(r.name, { cache: "reload" }).catch(function () {}) })).then(function () { location.reload() })
             }, Math.min(tries.length * 1500, 6000))
             var root = document.getElementById("root")

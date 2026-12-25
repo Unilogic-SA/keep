@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addMonths, bookValueCents, canManageRole, convertCents, formatCode, nextRenewal, parseScan, rangesOverlap, todayIn, inkOn } from "../shared/domain.ts"
+import { addMonths, bookValueCents, canManageRole, convertCents, formatCode, nextRenewal, parseScan, rangesOverlap, todayIn, inkOn, inTheDark } from "../shared/domain.ts"
 import { renewalToFlag, summariseSpend } from "../worker/lib/insights.ts"
 
 describe("dates", () => {
@@ -63,6 +63,7 @@ it("reads label codes from URLs and from typing", () => {
 })
 it("picks readable text for any brand colour", () => {
   expect(["#2563eb", "#e11d48", "#000000"].map(inkOn)).toEqual(["#ffffff", "#ffffff", "#ffffff"])
+  expect([inTheDark("#2563eb"), inTheDark("#0b1f3a") === "#0b1f3a"]).toEqual(["#2563eb", false])
   expect(["#facc15", "#ffffff", "#86efac"].map(inkOn)).toEqual(["#0a0a0a", "#0a0a0a", "#0a0a0a"])
 })
 it("stops admins managing each other", () => {

@@ -60,7 +60,7 @@ async function invite(c: Ctx, person: { id: string; name: string; email: string 
   const url = `${new URL(c.req.url).origin}/invite/${token}`
   const emailed = await sendEmail(c.env, {
     to: person.email, brand: brandOf(org), subject: `${member.name} invited you to ${org.name}`, heading: `Join ${org.name}`,
-    body: `Hi ${person.name},\n\n${member.name} added you to ${org.name}. See the equipment that's yours, book what you need for a few days, and report anything that breaks.`,
+    body: `Hi ${person.name},\n\n${member.name} added you to ${org.name}. See the assets that are with you, book what you need for a few days, and report anything that breaks.`,
     action: { label: "Accept the invitation", url }, footer: "This link works for 14 days. If you weren't expecting it, you can ignore it.",
   })
   return { url, emailed }
@@ -138,7 +138,7 @@ export const peopleRoutes = new Hono<AppEnv>()
     await assertNotLastOwner(c, person)
     const { db } = c.var
     const [held] = await db.select({ n: count() }).from(checkouts).where(and(eq(checkouts.memberId, person.id), isNull(checkouts.returnedAt)))
-    if (held?.n) throw new ApiError(409, `${person.name} still has ${held.n} ${held.n === 1 ? "item" : "items"}. Return ${held.n === 1 ? "it" : "them"} first.`)
+    if (held?.n) throw new ApiError(409, `${person.name} still has ${held.n} ${held.n === 1 ? "asset" : "assets"}. Return ${held.n === 1 ? "it" : "them"} first.`)
     await batch(db, [
       db.delete(members).where(eq(members.id, person.id)), logActivity(c, { type: "person", id: person.id, name: person.name }, "deleted"),
     ])

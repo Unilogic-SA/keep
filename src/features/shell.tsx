@@ -1,94 +1,171 @@
-import type { Me } from "@shared/types"
-import { parseScan } from "@shared/domain"
+import { parseScan, ROLE_META } from "@shared/domain"
 import { Link, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router"
-import { Check, ChevronsUpDown, House, Inbox, LogOut, Menu as MenuIcon, Monitor, Moon, Package, Plus, ScanLine, Search, Sun } from "lucide-react"
-import { Fragment, useEffect, useState } from "react"
-import { Mark, Wordmark } from "@/components/brand"
-import { fileUrl } from "@/components/item-thumb"
-import { Avatar, Kbd } from "@/components/ui/display"
+import { cn } from "cn"
+import { CheckIcon, ChevronsUpDownIcon, HouseIcon, InboxIcon, LogOutIcon, PackageIcon, PaletteIcon, PlusIcon, ScanLineIcon, SearchIcon, UserIcon, UsersRoundIcon, CalendarRangeIcon } from "lucide-react"
+import { useEffect, useLayoutEffect, useState } from "react"
+import { closeAllDialogs } from "@/components/dialogs"
+import { usePlace } from "@/components/page"
+import { PersonAvatar } from "@/components/person"
+import { fileUrl } from "@/components/thumb"
+import { Tip } from "@/components/tip"
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/controls"
-import { closeAllDialogs } from "@/components/ui/dialogs"
-import { Dialog, DialogContent, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@/components/ui/overlay"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
+import { Separator } from "@/components/ui/separator"
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton,
+  SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
+} from "@/components/ui/sidebar"
 import { api } from "@/lib/api"
+import { applyBrand, orgBrand } from "@/lib/brand"
 import { useSession } from "@/lib/queries"
-import { setTheme, type Theme, useTheme } from "@/lib/theme"
-import { cn, isEditable } from "@/lib/utils"
-import { NAV } from "./nav"
+import { isEditable, store } from "@/lib/utils"
+import { NAV, type NavItem, SETTINGS } from "./nav"
 import { Notifications } from "./notifications"
 import { openPalette, Palette } from "./palette"
 import { enter } from "./session"
 
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
+export const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 
-function OrgLogo({ org, className }: { org: { name: string; logoFileId: string | null }; className?: string }) {
+/** The company's logo, or its initial on its own colour. */
+export function OrgLogo({ org, className }: { org: { name: string; logoFileId: string | null }; className?: string }) {
   return org.logoFileId
-    ? <img src={fileUrl(org.logoFileId)} alt="" className={cn("size-7 shrink-0 rounded-md bg-white object-contain", className)} />
-    : <span aria-hidden className={cn("grid size-7 shrink-0 place-content-center rounded-md bg-brand text-[13px] font-semibold text-white", className)}>{[...org.name][0]?.toUpperCase()}</span>
+    ? <img src={fileUrl(org.logoFileId)} alt="" className={cn("size-8 shrink-0 rounded-lg bg-white object-contain", className)} />
+    : <span aria-hidden className={cn("grid size-8 shrink-0 place-content-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground", className)}>{[...org.name][0]?.toUpperCase()}</span>
 }
 
-const signOut = () => api("POST", "/auth/logout").finally(() => enter("/login"))
-const switchTo = (id: string) => api("POST", `/me/switch/${id}`).then(() => enter("/"))
+export const signOut = () => api("POST", "/auth/logout").finally(() => enter("/login"))
+export const switchTo = (id: string) => api("POST", `/me/switch/${id}`).then(() => enter("/"))
 
-function WorkspaceMenu({ me }: { me: Me }) {
+function WorkspaceMenu() {
+  const { me, org, member } = useSession()
+  const { isMobile } = useSidebar()
   return (
-    <Menu>
-      <MenuTrigger className="flex h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 text-left hover:bg-foreground/5 data-[state=open]:bg-foreground/5">
-        <OrgLogo org={me.org!} /><span className="min-w-0 flex-1 truncate font-semibold">{me.org!.name}</span><ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
-      </MenuTrigger>
-      <MenuContent align="start" className="w-60">
-        <MenuLabel>Workspaces</MenuLabel>
-        {me.workspaces.map((w) => (
-          <MenuItem key={w.id} onSelect={() => w.id !== me.org!.id && switchTo(w.id)}>
-            <OrgLogo org={w} className="size-5 rounded-[5px] text-[10px]" /><span className="min-w-0 flex-1 truncate">{w.name}</span>{w.id === me.org!.id && <Check />}
-          </MenuItem>
-        ))}
-        <MenuSeparator />
-        <MenuItem asChild><Link to="/welcome"><Plus />New workspace</Link></MenuItem>
-      </MenuContent>
-    </Menu>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+              <OrgLogo org={org} />
+              <span className="grid min-w-0 flex-1 text-left leading-tight"><span className="truncate font-medium">{org.name}</span><span className="truncate text-xs text-muted-foreground">{ROLE_META[member.role].label}</span></span>
+              <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side={isMobile ? "bottom" : "right"} sideOffset={isMobile ? 4 : 8} className="w-60">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+              {me.workspaces.map((w) => (
+                <DropdownMenuItem key={w.id} onSelect={() => { if (w.id !== org.id) void switchTo(w.id) }}>
+                  <OrgLogo org={w} className="size-6 rounded-md text-xs" /><span className="min-w-0 flex-1 truncate">{w.name}</span>{w.id === org.id && <CheckIcon />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup><DropdownMenuItem asChild><Link to="/welcome"><PlusIcon />New workspace</Link></DropdownMenuItem></DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }
 
-export function ThemeSwitch({ className }: { className?: string }) {
-  const theme = useTheme()
-  return <Segmented<Theme> label="Theme" fill value={theme} onChange={setTheme} className={className}
-    options={[{ value: "light", label: null, icon: <Sun />, title: "Light" }, { value: "dark", label: null, icon: <Moon />, title: "Dark" }, { value: "system", label: null, icon: <Monitor />, title: "Match this device" }]} />
-}
-
-function PersonMenu({ me }: { me: Me }) {
+function PersonMenu() {
+  const { me } = useSession()
+  const { isMobile } = useSidebar()
   return (
-    <Menu>
-      <MenuTrigger className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left hover:bg-foreground/5 data-[state=open]:bg-foreground/5">
-        <Avatar name={me.user.name} size="sm" /><span className="min-w-0 flex-1 truncate text-[13px] font-medium">{me.user.name}</span>
-      </MenuTrigger>
-      <MenuContent align="start" side="top" className="w-60">
-        <MenuLabel className="truncate">{me.user.email}</MenuLabel>
-        <MenuItem asChild><Link to="/settings/profile">Your profile</Link></MenuItem>
-        <MenuSeparator /><div className="p-1"><ThemeSwitch /></div><MenuSeparator />
-        <MenuItem onSelect={signOut}><LogOut />Sign out</MenuItem>
-      </MenuContent>
-    </Menu>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+              <PersonAvatar name={me.user.name} />
+              <span className="grid min-w-0 flex-1 text-left leading-tight"><span className="truncate font-medium">{me.user.name}</span><span className="truncate text-xs text-muted-foreground">{me.user.email}</span></span>
+              <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" side={isMobile ? "top" : "right"} sideOffset={isMobile ? 4 : 8} className="w-56">
+            <DropdownMenuGroup>
+              <DropdownMenuItem asChild><Link to="/settings/profile"><UserIcon />Your profile</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/settings/appearance"><PaletteIcon />Appearance</Link></DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup><DropdownMenuItem onSelect={() => void signOut()}><LogOutIcon />Sign out</DropdownMenuItem></DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }
 
-function NavLinks({ onNavigate, large }: { onNavigate?: () => void; large?: boolean }) {
-  const { me, can } = useSession()
-  return NAV.map((group, i) => {
-    const items = group.items.filter((item) => !item.needs || can(item.needs))
-    return (
-      <div key={group.label ?? i} className="grid gap-px">
-        {group.label && <p className="px-2.5 pb-1 pt-4 text-xs text-muted-foreground">{group.label}</p>}
-        {items.map((item) => (
-          <Link key={item.to} to={item.to} onClick={onNavigate} activeOptions={{ exact: item.to === "/" }}
-            className={cn("flex items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-foreground/75 hover:bg-foreground/5 hover:text-foreground data-[status=active]:bg-foreground/7 data-[status=active]:text-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground data-[status=active]:[&_svg]:text-brand-text", large ? "h-11 text-[15px]" : "h-8")}>
-            <item.icon /><span className="flex-1">{item.label}</span>
-            {item.to === "/requests" && me.openRequests > 0 && <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold leading-4.5 tabular-nums text-white" aria-label={`${me.openRequests} open`}>{me.openRequests}</span>}
-          </Link>
+function NavLinks({ items }: { items: NavItem[] }) {
+  const { me } = useSession()
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  return (
+    <SidebarMenu>
+      {items.map((item) => {
+        const active = item.to === "/" ? path === "/" : path === item.to || path.startsWith(`${item.to}/`)
+        return (
+          <SidebarMenuItem key={item.to}>
+            <SidebarMenuButton asChild isActive={active} tooltip={item.label} className="pointer-coarse:h-10">
+              <Link to={item.to} aria-current={active ? "page" : undefined}><item.icon /><span>{item.label}</span></Link>
+            </SidebarMenuButton>
+            {item.to === "/requests" && me.openRequests > 0 && <SidebarMenuBadge aria-label={`${me.openRequests} open`} className="top-1/2! -translate-y-1/2 text-muted-foreground">{me.openRequests}</SidebarMenuBadge>}
+          </SidebarMenuItem>
+        )
+      })}
+    </SidebarMenu>
+  )
+}
+
+function AppSidebar() {
+  const { can } = useSession()
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.needs || can(i.needs)) })).filter((g) => g.items.length)
+  return (
+    <Sidebar variant="inset" collapsible="icon">
+      <SidebarHeader><WorkspaceMenu /></SidebarHeader>
+      <SidebarContent className="gap-0" role="navigation" aria-label="Main">
+        {groups.map((group) => (
+          <SidebarGroup key={group.label ?? "main"} className="py-1.5">
+            {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+            <SidebarGroupContent><NavLinks items={group.items} /></SidebarGroupContent>
+          </SidebarGroup>
         ))}
-      </div>
-    )
-  })
+        <SidebarGroup className="mt-auto"><SidebarGroupContent><NavLinks items={[SETTINGS]} /></SidebarGroupContent></SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter><PersonMenu /></SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  )
+}
+
+function SiteHeader() {
+  const { me } = useSession()
+  const { title, parent, heads } = usePlace()
+  const Title = heads ? "h1" : "span"
+  return (
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 md:rounded-t-xl lg:px-5">
+      <Tip label="Toggle sidebar" keys={isMac ? "⌘B" : "Ctrl B"} side="bottom"><SidebarTrigger className="-ml-1" /></Tip>
+      <Separator orientation="vertical" className="mr-1 h-4 data-vertical:self-center" />
+      <Breadcrumb className="min-w-0 flex-1">
+        <BreadcrumbList className="flex-nowrap text-[15px]">
+          {parent && (
+            <>
+              <BreadcrumbItem className="shrink-0"><BreadcrumbLink asChild><Link to={parent.to}>{parent.label}</Link></BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator />
+            </>
+          )}
+          <BreadcrumbItem className="min-w-0"><BreadcrumbPage role={undefined} className="min-w-0 font-medium"><Title className="truncate">{title}</Title></BreadcrumbPage></BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+      <Button variant="outline" onClick={openPalette} className="w-52 justify-start pr-1.5 font-normal text-muted-foreground max-lg:hidden">
+        <SearchIcon data-icon="inline-start" />Search<KbdGroup className="ml-auto"><Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd><Kbd>K</Kbd></KbdGroup>
+      </Button>
+      <Button variant="ghost" size="icon" aria-label="Search" onClick={openPalette} className="lg:hidden"><SearchIcon /></Button>
+      <Tip label="Scan a label" side="bottom"><Button asChild variant="ghost" size="icon" className="max-md:hidden"><Link to="/scan" aria-label="Scan a label"><ScanLineIcon /></Link></Button></Tip>
+      <Notifications unread={me.unread} />
+    </header>
+  )
 }
 
 /** Handheld USB and Bluetooth scanners type a label's address very fast and press Enter. Catch that anywhere. */
@@ -98,6 +175,7 @@ function useKeyboard(onScan: (code: string) => void) {
     let last = 0
     let slash: ReturnType<typeof setTimeout> | undefined
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); return openPalette() }
       if (isEditable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
       // Generous enough for a slow Bluetooth scanner. Only a real label address gets past parseScan anyway.
       clearTimeout(slash)
@@ -125,14 +203,34 @@ export function useScanTarget(handler: ((code: string) => void) | null) {
   useEffect(() => { wedgeHandler = handler; return () => { if (wedgeHandler === handler) wedgeHandler = null } }, [handler])
 }
 
-const tab = "relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground data-[status=active]:text-foreground [&_svg]:size-5.5"
+const tab = "relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground data-[status=active]:text-foreground [&_svg]:size-5"
+
+function TabBar() {
+  const { me, can } = useSession()
+  return (
+    <nav aria-label="Quick links" className="flex h-[calc(3.75rem+env(safe-area-inset-bottom))] shrink-0 border-t bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden">
+      <Link to="/" activeOptions={{ exact: true }} className={tab}><HouseIcon />Home</Link>
+      {can("people.view") ? <Link to="/people" className={tab}><UsersRoundIcon />People</Link> : <Link to="/bookings" className={tab}><CalendarRangeIcon />Bookings</Link>}
+      <Link to="/scan" className="flex flex-1 items-center justify-center" aria-label="Scan a label"><span className="grid size-12 place-content-center rounded-2xl bg-primary text-primary-foreground"><ScanLineIcon className="size-5.5" /></span></Link>
+      <Link to="/assets" className={tab}><PackageIcon />Assets</Link>
+      <Link to="/requests" className={tab}><InboxIcon />Requests{me.openRequests > 0 && <span className="absolute top-2.5 left-1/2 ml-2 size-2.5 rounded-full border-2 border-sidebar bg-primary" role="img" aria-label={`${me.openRequests} open`} />}</Link>
+    </nav>
+  )
+}
+
+/** Following a link in the menu on a phone should also put the menu away. */
+function CloseOnNavigate() {
+  const { setOpenMobile } = useSidebar()
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  useEffect(() => { closeAllDialogs(); setOpenMobile(false) }, [path, setOpenMobile])
+  return null
+}
 
 export function Shell() {
-  const { me } = useSession()
+  const { org } = useSession()
   const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const path = useRouterState({ select: (s) => s.location.pathname })
   const router = useRouter()
+  const [open, setOpen] = useState(() => store.get("sidebar", true))
   const [onScan] = useState(() => (code: string) => {
     const act = () => (wedgeHandler ? wedgeHandler(code) : void navigate({ to: "/s/$code", params: { code } }))
     if (router.state.status !== "pending") return act()
@@ -140,62 +238,20 @@ export function Shell() {
     const stop = router.subscribe("onResolved", () => { stop(); setTimeout(act) })
   })
   useKeyboard(onScan)
-
-  useEffect(() => { closeAllDialogs(); setMenuOpen(false) }, [path])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette() }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [])
+  useLayoutEffect(() => { applyBrand(orgBrand(org)) }, [org])
+  useEffect(() => { store.set("accent", org.settings.accent) }, [org.settings.accent])
 
   return (
-    <div className="flex h-dvh flex-col md:flex-row">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-60 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-
-      <aside aria-label="Main menu" className="hidden w-58 shrink-0 flex-col p-2 md:flex">
-        <WorkspaceMenu me={me} />
-        <div className="mt-2 grid gap-1.5 px-0.5">
-          <button type="button" onClick={openPalette} className="flex h-8.5 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-[13px] text-muted-foreground shadow-xs hover:border-muted-foreground/50 dark:bg-raised">
-            <Search className="size-4" /><span className="flex-1 text-left">Search</span><Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd>
-          </button>
-        </div>
-        <nav aria-label="Main" className="mt-3 min-h-0 flex-1 overflow-y-auto px-0.5 scrollbar-none"><NavLinks /></nav>
-        <Button asChild variant="outline" className="mx-0.5 mb-2"><Link to="/scan"><ScanLine />Scan a label</Link></Button>
-        <div className="flex items-center gap-1"><PersonMenu me={me} /><Notifications unread={me.unread} /></div>
-      </aside>
-
-      <header className="flex h-13 shrink-0 items-center gap-1 border-b bg-canvas px-3 md:hidden">
-        <Link to="/" aria-label="Home" className="flex min-w-0 flex-1 items-center gap-2 font-semibold">{me.org!.logoFileId ? <OrgLogo org={me.org!} /> : <Mark className="size-6" />}<span className="truncate">{me.org!.name}</span></Link>
-        <Button variant="ghost" size="icon" aria-label="Search" onClick={openPalette}><Search className="size-5" /></Button>
-        <Notifications unread={me.unread} />
-      </header>
-
-      <main id="main" tabIndex={-1} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-background outline-none scrollbar-thin md:my-2 md:mr-2 md:rounded-xl md:border">
+    <SidebarProvider open={open} onOpenChange={(o) => { setOpen(o); store.set("sidebar", o) }} className="h-dvh min-h-0 max-md:flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
+      <AppSidebar />
+      <SidebarInset id="main" tabIndex={-1} className="min-h-0 min-w-0 scrollbar-thin overflow-y-auto overscroll-contain outline-none md:peer-data-[variant=inset]:shadow-none md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border">
+        <SiteHeader />
         <Outlet />
-      </main>
-
-      <nav aria-label="Main" className="flex h-[calc(3.75rem+env(safe-area-inset-bottom))] shrink-0 border-t bg-canvas pb-[env(safe-area-inset-bottom)] md:hidden">
-        <Link to="/" activeOptions={{ exact: true }} className={tab}><House />Home</Link>
-        <Link to="/equipment" className={tab}><Package />Items</Link>
-        <Link to="/scan" className="flex flex-1 items-center justify-center" aria-label="Scan a label"><span className="grid size-12 place-content-center rounded-2xl bg-brand text-white shadow-sm"><ScanLine className="size-6" /></span></Link>
-        <Link to="/requests" className={tab}><Inbox />Requests{me.openRequests > 0 && <span className="absolute left-1/2 top-2 ml-2 size-2.5 rounded-full border-2 border-canvas bg-brand" aria-label={`${me.openRequests} open`} />}</Link>
-        <button type="button" className={tab} onClick={() => setMenuOpen(true)}><MenuIcon />More</button>
-      </nav>
-      <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <DialogContent title={<Wordmark />}>
-          <nav aria-label="All pages" className="-mx-2 -mt-2">{<NavLinks large onNavigate={() => setMenuOpen(false)} />}</nav>
-          <div className="mt-5 grid gap-4 border-t pt-4">
-            {me.workspaces.length > 1 && <div className="grid gap-1">{me.workspaces.map((w) => (
-              <Fragment key={w.id}>{w.id !== me.org!.id && <button type="button" onClick={() => switchTo(w.id)} className="flex h-10 items-center gap-2.5 text-sm"><OrgLogo org={w} className="size-6" />Switch to {w.name}</button>}</Fragment>
-            ))}</div>}
-            <ThemeSwitch />
-            <Button variant="outline" onClick={signOut}><LogOut />Sign out</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      </SidebarInset>
+      <TabBar />
+      <CloseOnNavigate />
       <Palette />
-    </div>
+    </SidebarProvider>
   )
 }

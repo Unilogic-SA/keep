@@ -1,84 +1,236 @@
-import { type ComponentProps, createContext, type ReactNode, useContext, useId, useState } from "react"
-import { cn } from "@/lib/utils"
+import { useMemo } from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-const FieldContext = createContext<{ id: string; describedBy?: string; invalid: boolean } | null>(null)
+import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
 
-/** Wires a label, hint and error to whichever control is inside it. */
-export function Field({ label, hint, error, optional, className, children, action }: {
-  label: ReactNode; hint?: ReactNode; error?: string; optional?: boolean; className?: string; children: ReactNode; action?: ReactNode
+function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+  return (
+    <fieldset
+      data-slot="field-set"
+      className={cn(
+        "flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function FieldLegend({
+  className,
+  variant = "legend",
+  ...props
+}: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+  return (
+    <legend
+      data-slot="field-legend"
+      data-variant={variant}
+      className={cn(
+        "mb-1.5 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="field-group"
+      className={cn(
+        "group/field-group @container/field-group flex w-full flex-col gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+const fieldVariants = cva(
+  "group/field flex w-full gap-2 data-[invalid=true]:text-destructive",
+  {
+    variants: {
+      orientation: {
+        vertical: "flex-col *:w-full [&>.sr-only]:w-auto",
+        horizontal:
+          "flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+        responsive:
+          "flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+      },
+    },
+    defaultVariants: {
+      orientation: "vertical",
+    },
+  }
+)
+
+function Field({
+  className,
+  orientation = "vertical",
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+  return (
+    <div
+      role="group"
+      data-slot="field"
+      data-orientation={orientation}
+      className={cn(fieldVariants({ orientation }), className)}
+      {...props}
+    />
+  )
+}
+
+function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="field-content"
+      className={cn(
+        "group/field-content flex flex-1 flex-col gap-0.5 leading-snug",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function FieldLabel({
+  className,
+  ...props
+}: React.ComponentProps<typeof Label>) {
+  return (
+    <Label
+      data-slot="field-label"
+      className={cn(
+        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
+        "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="field-label"
+      className={cn(
+        "flex w-fit items-center gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-50",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="field-description"
+      className={cn(
+        "text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        "last:mt-0 nth-last-2:-mt-1",
+        "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function FieldSeparator({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & {
+  children?: React.ReactNode
 }) {
-  const id = useId()
-  const note = error ?? hint
   return (
-    <div className={cn("grid content-start gap-1.5", className)}>
-      <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] font-medium">
-          {label}{optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
-        </label>
-        {action}
-      </div>
-      <FieldContext value={{ id, describedBy: note ? `${id}-note` : undefined, invalid: Boolean(error) }}>{children}</FieldContext>
-      {note && <p id={`${id}-note`} role={error ? "alert" : undefined} className={cn("text-[13px]", error ? "text-danger-text" : "text-muted-foreground")}>{note}</p>}
+    <div
+      data-slot="field-separator"
+      data-content={!!children}
+      className={cn(
+        "relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2",
+        className
+      )}
+      {...props}
+    >
+      <Separator className="absolute inset-0 top-1/2" />
+      {children && (
+        <span
+          className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground"
+          data-slot="field-separator-content"
+        >
+          {children}
+        </span>
+      )}
     </div>
   )
 }
 
-export function useFieldProps() {
-  const field = useContext(FieldContext)
-  return field ? { id: field.id, "aria-describedby": field.describedBy, "aria-invalid": field.invalid || undefined } : {}
-}
+function FieldError({
+  className,
+  children,
+  errors,
+  ...props
+}: React.ComponentProps<"div"> & {
+  errors?: Array<{ message?: string } | undefined>
+}) {
+  const content = useMemo(() => {
+    if (children) {
+      return children
+    }
 
-export const controlClass =
-  "w-full min-w-0 rounded-md border border-input bg-background text-sm shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground hover:border-muted-foreground/50 focus-visible:border-ring focus-visible:outline-0 focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:ring-3 aria-invalid:ring-danger/15 dark:bg-raised"
+    if (!errors?.length) {
+      return null
+    }
 
-export const Input = ({ className, ...props }: ComponentProps<"input">) => <input {...useFieldProps()} className={cn(controlClass, "h-9 px-3", className)} {...props} />
-export const Textarea = ({ className, rows = 3, ...props }: ComponentProps<"textarea">) =>
-  <textarea {...useFieldProps()} rows={rows} className={cn(controlClass, "field-sizing-content max-h-72 min-h-16 px-3 py-2", className)} {...props} />
+    const uniqueErrors = [
+      ...new Map(errors.map((error) => [error?.message, error])).values(),
+    ]
 
-export function PasswordInput(props: ComponentProps<"input">) {
-  const [shown, setShown] = useState(false)
+    if (uniqueErrors?.length == 1) {
+      return uniqueErrors[0]?.message
+    }
+
+    return (
+      <ul className="ml-4 flex list-disc flex-col gap-1">
+        {uniqueErrors.map(
+          (error, index) =>
+            error?.message && <li key={index}>{error.message}</li>
+        )}
+      </ul>
+    )
+  }, [children, errors])
+
+  if (!content) {
+    return null
+  }
+
   return (
-    <div className="relative">
-      <Input {...props} type={shown ? "text" : "password"} className="pr-15" />
-      <button type="button" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label="Show password" className="absolute inset-y-1 right-1 rounded-sm px-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground">
-        {shown ? "Hide" : "Show"}
-      </button>
+    <div
+      role="alert"
+      data-slot="field-error"
+      className={cn("text-sm font-normal text-destructive", className)}
+      {...props}
+    >
+      {content}
     </div>
   )
 }
 
-/** Accepts "1 234,50", "1,234.50" and "R1234.5" alike. */
-function parseAmount(raw: string): number | null {
-  const s = raw.replace(/[^\d.,-]/g, "")
-  if (!s) return null
-  const separator = Math.max(s.lastIndexOf("."), s.lastIndexOf(","))
-  const decimals = separator >= 0 && s.length - separator - 1 <= 2
-  const whole = (decimals ? s.slice(0, separator) : s).replace(/[.,]/g, "")
-  const n = Number(decimals ? `${whole || 0}.${s.slice(separator + 1) || 0}` : whole)
-  return Number.isFinite(n) ? Math.round(n * 100) : null
+export {
+  Field,
+  FieldLabel,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldContent,
+  FieldTitle,
 }
-
-export function MoneyInput({ value, onChange, currency, ...props }: Omit<ComponentProps<"input">, "value" | "onChange"> & { value: number | null | undefined; onChange: (cents: number | null) => void; currency?: string }) {
-  const show = (cents: number | null | undefined) => (cents == null ? "" : String(cents / 100))
-  const [draft, setDraft] = useState<string | null>(null)
-  return (
-    <div className="relative">
-      {currency && <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] text-muted-foreground">{currency}</span>}
-      <Input inputMode="decimal" placeholder="0" {...props} className={cn("tabular-nums", currency && "pl-12")} value={draft ?? show(value)}
-        onChange={(e) => { setDraft(e.target.value); onChange(parseAmount(e.target.value)) }} onBlur={() => setDraft(null)} />
-    </div>
-  )
-}
-
-export function NumberInput({ value, onChange, suffix, ...props }: Omit<ComponentProps<"input">, "value" | "onChange"> & { value: number | null | undefined; onChange: (n: number | null) => void; suffix?: string }) {
-  return (
-    <div className="relative">
-      <Input inputMode="numeric" {...props} className={cn("tabular-nums", suffix && "pr-16")} value={value ?? ""}
-        onChange={(e) => { const n = e.target.value.replace(/\D/g, ""); onChange(n ? Number(n) : null) }} />
-      {suffix && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-muted-foreground">{suffix}</span>}
-    </div>
-  )
-}
-
-export const FormError = ({ children }: { children: ReactNode }) =>
-  children ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger-text">{children}</p> : null

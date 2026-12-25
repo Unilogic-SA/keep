@@ -27,10 +27,14 @@ const location = {}
 for (const name of ["Studio", "Edit suite", "Store room", "Cape Town office"]) location[name] = (await api("POST", "/org/locations", { name })).id
 
 const people = {}
-for (const [name, title, team, role] of [
-  ["Sipho Dlamini", "Director of photography", "Production", "manager"], ["Lerato Nkosi", "Producer", "Production", "member"], ["Jason Pillay", "Editor", "Post", "member"],
-  ["Amahle Zulu", "Art director", "Creative", "member"], ["Chris van Wyk", "Studio manager", "Operations", "admin"], ["Naledi Khumalo", "Designer", "Creative", "member"], ["Marco Rossi", "Freelance sound", "Freelancers", "member"],
-]) people[name.split(" ")[0]] = (await api("POST", "/people", { name, title, team, role, email: `${name.split(" ")[0].toLowerCase()}@keep.test` })).id
+for (const [name, title, team, role, started] of [
+  ["Sipho Dlamini", "Director of photography", "Production", "manager", 1900], ["Lerato Nkosi", "Producer", "Production", "member", 1240], ["Jason Pillay", "Editor", "Post", "member", 860],
+  ["Amahle Zulu", "Art director", "Creative", "member", 1480], ["Chris van Wyk", "Studio manager", "Operations", "admin", 2300], ["Naledi Khumalo", "Designer", "Creative", "member", 410], ["Marco Rossi", "Freelance sound", "Freelancers", "member", 190],
+  ["Zanele Mthembu", "Account director", "Client service", "member", 1650], ["Pieter Botha", "Colourist", "Post", "member", 700], ["Aisha Patel", "Copywriter", "Creative", "member", 330], ["Daniel Kruger", "Junior designer", "Creative", "member", 9],
+]) {
+  const first = name.split(" ")[0]
+  people[first] = (await api("POST", "/people", { name, title, team, role, email: `${first.toLowerCase()}@keep.test`, phone: `082 555 01${String(10 + Object.keys(people).length)}`, startedOn: day(-started) })).id
+}
 
 const item = {}
 const add = async (name, brand, model, cat, place, price, bought, extra = {}) => {
@@ -48,18 +52,24 @@ await add("Sennheiser MKH 416", "Sennheiser", "MKH 416", "Audio", "Studio", 1999
 await add("DJI Mavic 3 Pro", "DJI", "Mavic 3 Pro", "Cam", "Store room", 44999, 380, { nextServiceOn: day(-4) })
 await add("DJI RS 4 Pro", "DJI", "RS 4 Pro", "Cam", "Studio", 17999, 210)
 await add('MacBook Pro 16"', "Apple", "M4 Max", "Computers", "Edit suite", 82999, 160, { quantity: 4 })
-await add("MacBook Air", "Apple", "M3", "Computers", "Cape Town office", 27999, 500, { quantity: 3 })
-await add("Studio Display", "Apple", "A2525", "Displays", "Edit suite", 34999, 500, { quantity: 3 })
+await add("MacBook Air", "Apple", "M3", "Computers", "Cape Town office", 27999, 500, { quantity: 6 })
+await add("Studio Display", "Apple", "A2525", "Displays", "Edit suite", 34999, 500, { quantity: 4 })
 await add("LG UltraFine 32", "LG", "32UN880", "Displays", "Cape Town office", 15999, 800, { quantity: 2 })
 await add("Samsung T7 Shield 4TB", "Samsung", "MU-PE4T0", "Storage", "Edit suite", 6499, 250, { quantity: 6 })
 await add("iPad Pro", "Apple", "M4 13-inch", "Phones", "Studio", 32999, 220)
+await add("iPhone 17", "Apple", "A3258", "Phones", "Store room", 21999, 95, { quantity: 6 })
+await add("Wacom Intuos Pro", "Wacom", "PTK-870", "Other", "Store room", 8999, 640, { quantity: 2 })
+await add("Sony WH-1000XM6", "Sony", "WH1000XM6", "Audio", "Store room", 8499, 130, { quantity: 4 })
 await add("Epson P900", "Epson", "SC-P900", "Other", "Studio", 28999, 1100)
 
 const checkout = (ids, who, due, project) => api("POST", "/equipment/checkout", { ids, memberId: people[who], dueOn: due === null ? null : day(due), project, note: "" })
-await checkout([item['MacBook Pro 16"'][0]], "Jason", null)
-await checkout([item['MacBook Pro 16"'][1]], "Sipho", null)
-await checkout([item["MacBook Air"][0]], "Naledi", null)
-await checkout([item["MacBook Air"][1]], "Amahle", null)
+// What people have with them for good.
+const pro = item['MacBook Pro 16"'], air = item["MacBook Air"], screen = item["Studio Display"], phone = item["iPhone 17"], cans = item["Sony WH-1000XM6"], ssd = item["Samsung T7 Shield 4TB"]
+for (const [who, ids] of Object.entries({
+  Jason: [pro[0], screen[0], cans[0], ssd[2]], Sipho: [pro[1], phone[0], ssd[3]], Pieter: [pro[2], screen[1], cans[1]], Naledi: [air[0], screen[2], item["Wacom Intuos Pro"][0]], Amahle: [air[1], item["Wacom Intuos Pro"][1], phone[1]],
+  Zanele: [air[2], phone[2]], Lerato: [air[3], phone[3]], Chris: [air[4], phone[4], item["LG UltraFine 32"][0]], Aisha: [air[5], cans[2]],
+})) await checkout(ids, who, null)
+// And what they've only borrowed.
 await checkout([item["Sony A7 IV"][0], item["Rode Wireless Pro"][0]], "Lerato", 3, "Harvest campaign")
 await checkout([item["Samsung T7 Shield 4TB"][0], item["Samsung T7 Shield 4TB"][1]], "Jason", 9, "Harvest campaign")
 const me = (await api("GET", "/me")).member.id
@@ -95,7 +105,10 @@ await api("PUT", `/subscriptions/${plans[1].id}/seats`, { memberIds: [people.Ama
 await api("POST", "/requests", { type: "issue", title: "HDMI port on the FX3 is loose", body: "Cuts out when the monitor cable moves. It held for the last shoot with some tape.", priority: "high", equipmentId: item["Sony FX3"][1] })
 await api("POST", "/requests", { type: "purchase", title: "Four more NP-FZ100 batteries", body: "We ran out twice last week.", priority: "normal" })
 const codeOf = async (id) => (await api("GET", `/equipment/${id}`)).code
-await api("PATCH", "/org", { settings: { publicRequests: true, selfCheckout: true, foundMessage: "Found this? Call reception on 021 555 0100 and we'll come and get it.", renewalNoticeDays: 14, fxOverrides: {} } })
+await api("PATCH", "/org", { settings: {
+  legalName: "Northlight Studio (Pty) Ltd", registration: "2016/284417/07", phone: "021 555 0100", email: "hello@northlight.example", website: "https://northlight.example", address: "3rd Floor, 41 Bree Street\nCape Town 8001",
+  publicRequests: true, selfCheckout: true, foundMessage: "Found this? Thank you! Give us a call and we'll come and get it.", renewalNoticeDays: 14, fxOverrides: {},
+} })
 const code = await codeOf(item["Aputure 600d Pro"][0])
 const form = new FormData()
 form.set("request", JSON.stringify({ type: "issue", title: "Fan is rattling", body: "Started after about an hour on full.", name: "Marco Rossi", email: "" }))

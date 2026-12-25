@@ -1,67 +1,79 @@
 import type { BookingStatus, Condition, Cycle, EquipmentStatus, MaintenanceStatus, Priority, RequestStatus, RequestType, SubscriptionStatus } from "@shared/domain"
 import {
-  Aperture, Archive, Armchair, ArrowUpRight, Ban, Cable, CalendarCheck, Camera, Car, Check, CircleCheck, CircleDot, CirclePause, Clock, Drone, HandHelping, HardDrive, Headphones,
-  Laptop, Lightbulb, type LucideIcon, MessageSquare, Mic, Monitor, Package, Printer, Router, SearchX, ShoppingCart, Smartphone, Speaker, Tablet, TriangleAlert, Undo2, Video, Wrench,
+  ApertureIcon, ArchiveIcon, ArmchairIcon, ArrowUpRightIcon, BanIcon, CableIcon, CalendarCheckIcon, CameraIcon, CarIcon, CheckIcon, CircleCheckIcon, CircleDotIcon, CirclePauseIcon,
+  ClockIcon, DroneIcon, HandHelpingIcon, HardDriveIcon, HeadphonesIcon, LaptopIcon, LightbulbIcon, type LucideIcon, MessageSquareIcon, MicIcon, MonitorIcon, PackageIcon,
+  PrinterIcon, RouterIcon, SearchXIcon, ShoppingCartIcon, SmartphoneIcon, SpeakerIcon, TabletIcon, TriangleAlertIcon, Undo2Icon, VideoIcon, WrenchIcon, UserCheckIcon,
 } from "lucide-react"
-import { Badge, type Tone } from "@/components/ui/display"
-import { cn } from "./utils"
+import { cn } from "cn"
+import { Badge } from "@/components/ui/badge"
+
+type Tone = "good" | "info" | "warn" | "danger" | "neutral"
 
 type Meta = { label: string; icon: LucideIcon; tone: Tone }
 
 export const EQUIPMENT_STATUS: Record<EquipmentStatus, Meta> = {
-  available: { label: "Available", icon: Check, tone: "good" },
-  out: { label: "Out", icon: ArrowUpRight, tone: "info" },
-  repair: { label: "In repair", icon: Wrench, tone: "warn" },
-  lost: { label: "Lost", icon: SearchX, tone: "danger" },
-  retired: { label: "Retired", icon: Archive, tone: "neutral" },
+  available: { label: "Available", icon: CheckIcon, tone: "good" },
+  out: { label: "Assigned", icon: UserCheckIcon, tone: "info" },
+  repair: { label: "In repair", icon: WrenchIcon, tone: "warn" },
+  lost: { label: "Lost", icon: SearchXIcon, tone: "danger" },
+  retired: { label: "Retired", icon: ArchiveIcon, tone: "neutral" },
 }
 export const REQUEST_STATUS: Record<RequestStatus, Meta> = {
-  open: { label: "Open", icon: CircleDot, tone: "info" },
-  in_progress: { label: "In progress", icon: Clock, tone: "warn" },
-  resolved: { label: "Resolved", icon: CircleCheck, tone: "good" },
-  declined: { label: "Declined", icon: Ban, tone: "neutral" },
+  open: { label: "Open", icon: CircleDotIcon, tone: "info" },
+  in_progress: { label: "In progress", icon: ClockIcon, tone: "warn" },
+  resolved: { label: "Resolved", icon: CircleCheckIcon, tone: "good" },
+  declined: { label: "Declined", icon: BanIcon, tone: "neutral" },
 }
 export const BOOKING_STATUS: Record<BookingStatus, Meta> = {
-  booked: { label: "Booked", icon: CalendarCheck, tone: "info" },
-  out: { label: "Out", icon: ArrowUpRight, tone: "warn" },
-  returned: { label: "Returned", icon: Check, tone: "good" },
-  cancelled: { label: "Cancelled", icon: Ban, tone: "neutral" },
+  booked: { label: "Booked", icon: CalendarCheckIcon, tone: "info" },
+  out: { label: "Out", icon: ArrowUpRightIcon, tone: "warn" },
+  returned: { label: "Returned", icon: CheckIcon, tone: "good" },
+  cancelled: { label: "Cancelled", icon: BanIcon, tone: "neutral" },
 }
 export const MAINTENANCE_STATUS: Record<MaintenanceStatus, Meta> = {
-  scheduled: { label: "Scheduled", icon: CalendarCheck, tone: "info" },
-  in_progress: { label: "In repair", icon: Wrench, tone: "warn" },
-  done: { label: "Done", icon: Check, tone: "good" },
+  scheduled: { label: "Scheduled", icon: CalendarCheckIcon, tone: "info" },
+  in_progress: { label: "In repair", icon: WrenchIcon, tone: "warn" },
+  done: { label: "Done", icon: CheckIcon, tone: "good" },
 }
 export const SUBSCRIPTION_STATUS: Record<SubscriptionStatus, Meta> = {
-  active: { label: "Active", icon: Check, tone: "good" },
-  trial: { label: "Trial", icon: Clock, tone: "warn" },
-  paused: { label: "Paused", icon: CirclePause, tone: "neutral" },
-  cancelled: { label: "Cancelled", icon: Ban, tone: "neutral" },
+  active: { label: "Active", icon: CheckIcon, tone: "good" },
+  trial: { label: "Trial", icon: ClockIcon, tone: "warn" },
+  paused: { label: "Paused", icon: CirclePauseIcon, tone: "neutral" },
+  cancelled: { label: "Cancelled", icon: BanIcon, tone: "neutral" },
 }
 /** `ask` is how the type reads as a button for the person filing it. */
 export const REQUEST_TYPE: Record<RequestType, { label: string; ask: string; hint: string; icon: LucideIcon; placeholder: string }> = {
-  issue: { label: "Problem", ask: "Report a problem", hint: "Broken, damaged or acting up", icon: TriangleAlert, placeholder: "Won't turn on" },
-  service: { label: "Service", ask: "Ask for a service", hint: "Cleaning, updates or a check-up", icon: Wrench, placeholder: "Sensor needs a clean" },
-  borrow: { label: "Borrow", ask: "Ask to borrow it", hint: "For a project or a few days", icon: HandHelping, placeholder: "Need it for Thursday's shoot" },
-  return: { label: "Return", ask: "Hand it back", hint: "You're finished with it", icon: Undo2, placeholder: "Left it at reception" },
-  purchase: { label: "Purchase", ask: "Ask to buy something", hint: "New equipment or a replacement", icon: ShoppingCart, placeholder: "Spare batteries for the FX3" },
-  other: { label: "Other", ask: "Something else", hint: "A question or a note", icon: MessageSquare, placeholder: "Where does this live?" },
+  issue: { label: "Problem", ask: "Report a problem", hint: "Broken, damaged or acting up", icon: TriangleAlertIcon, placeholder: "Won't turn on" },
+  service: { label: "Service", ask: "Ask for a service", hint: "Cleaning, updates or a check-up", icon: WrenchIcon, placeholder: "Sensor needs a clean" },
+  borrow: { label: "Borrow", ask: "Ask to borrow it", hint: "For a project or a few days", icon: HandHelpingIcon, placeholder: "Need it for Thursday's shoot" },
+  return: { label: "Return", ask: "Hand it back", hint: "You're finished with it", icon: Undo2Icon, placeholder: "Left it at reception" },
+  purchase: { label: "Purchase", ask: "Ask to buy something", hint: "Something new or a replacement", icon: ShoppingCartIcon, placeholder: "Spare batteries for the FX3" },
+  other: { label: "Other", ask: "Something else", hint: "A question or a note", icon: MessageSquareIcon, placeholder: "Where does this live?" },
 }
 export const PRIORITY: Record<Priority, { label: string; className: string; bars: number }> = {
   low: { label: "Low", className: "text-muted-foreground", bars: 1 },
   normal: { label: "Normal", className: "text-muted-foreground", bars: 2 },
-  high: { label: "High", className: "text-warn", bars: 3 },
-  urgent: { label: "Urgent", className: "text-danger", bars: 4 },
+  high: { label: "High", className: "text-warning", bars: 3 },
+  urgent: { label: "Urgent", className: "text-destructive", bars: 4 },
 }
 export const CONDITION: Record<Condition, string> = { new: "New", good: "Good", fair: "Fair", poor: "Poor", broken: "Broken" }
 export const CYCLE: Record<Cycle, { label: string; per: string }> = {
   monthly: { label: "Monthly", per: "month" }, quarterly: { label: "Quarterly", per: "quarter" }, annual: { label: "Yearly", per: "year" },
 }
 
-const StatusBadge = ({ meta, className }: { meta: Meta; className?: string }) => <Badge tone={meta.tone} icon={<meta.icon strokeWidth={2.5} />} className={className}>{meta.label}</Badge>
-/** Something broken and back on the shelf is technically available, but nobody should pick it up thinking so. */
-export const EquipmentStatusBadge = ({ status, condition, className }: { status: EquipmentStatus; condition?: Condition; className?: string }) =>
-  <StatusBadge meta={status === "available" && condition === "broken" ? { label: "Broken", tone: "danger", icon: TriangleAlert } : EQUIPMENT_STATUS[status]} className={className} />
+const TONE: Record<Tone, string> = { good: "text-success", info: "text-info", warn: "text-warning", danger: "text-destructive", neutral: "text-muted-foreground" }
+/** Quiet by design: the icon carries the colour, and only something wrong fills the whole badge. */
+export const StatusBadge = ({ meta: { icon: Icon, label, tone }, className }: { meta: Meta; className?: string }) => (
+  <Badge variant={tone === "danger" ? "destructive" : "outline"} className={cn("px-1.5", tone !== "danger" && "text-muted-foreground", className)}><Icon className={TONE[tone]} />{label}</Badge>
+)
+/** With someone for good, with someone for a while, or late: three different things that are all "out". */
+export function AssetStatusBadge({ status, condition, dueOn, today, className }: { status: EquipmentStatus; condition?: Condition; dueOn?: string | null; today?: string; className?: string }) {
+  // Something broken and back on the shelf is technically available, but nobody should pick it up thinking so.
+  const meta: Meta = status === "available" && condition === "broken" ? { label: "Broken", tone: "danger", icon: TriangleAlertIcon }
+    : status !== "out" || !dueOn ? EQUIPMENT_STATUS[status]
+    : today && dueOn < today ? { label: "Overdue", tone: "danger", icon: ClockIcon } : { label: "On loan", tone: "warn", icon: ClockIcon }
+  return <StatusBadge meta={meta} className={className} />
+}
 export const RequestStatusBadge = ({ status }: { status: RequestStatus }) => <StatusBadge meta={REQUEST_STATUS[status]} />
 export const BookingStatusBadge = ({ status }: { status: BookingStatus }) => <StatusBadge meta={BOOKING_STATUS[status]} />
 export const MaintenanceStatusBadge = ({ status }: { status: MaintenanceStatus }) => <StatusBadge meta={MAINTENANCE_STATUS[status]} />
@@ -79,11 +91,11 @@ export function PriorityIcon({ priority, className }: { priority: Priority; clas
 }
 
 export const CATEGORY_ICON: Record<string, LucideIcon> = {
-  laptop: Laptop, monitor: Monitor, smartphone: Smartphone, tablet: Tablet, camera: Camera, video: Video, aperture: Aperture, lightbulb: Lightbulb, mic: Mic,
-  headphones: Headphones, speaker: Speaker, router: Router, "hard-drive": HardDrive, printer: Printer, armchair: Armchair, cable: Cable, car: Car, drone: Drone,
-  wrench: Wrench, package: Package,
+  laptop: LaptopIcon, monitor: MonitorIcon, smartphone: SmartphoneIcon, tablet: TabletIcon, camera: CameraIcon, video: VideoIcon, aperture: ApertureIcon, lightbulb: LightbulbIcon, mic: MicIcon,
+  headphones: HeadphonesIcon, speaker: SpeakerIcon, router: RouterIcon, "hard-drive": HardDriveIcon, printer: PrinterIcon, armchair: ArmchairIcon, cable: CableIcon, car: CarIcon, drone: DroneIcon,
+  wrench: WrenchIcon, package: PackageIcon,
 }
 export function CategoryIcon({ icon, className }: { icon: string | undefined; className?: string }) {
-  const Icon = CATEGORY_ICON[icon ?? "package"] ?? Package
+  const Icon = CATEGORY_ICON[icon ?? "package"] ?? PackageIcon
   return <Icon className={className} aria-hidden />
 }

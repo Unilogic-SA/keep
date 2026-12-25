@@ -1,61 +1,91 @@
-import { checkoutSchema, returnSchema } from "@shared/schemas"
+import { checkoutSchema, dueSchema, returnSchema } from "@shared/schemas"
 import type { EquipmentRow } from "@shared/types"
 import { useQuery } from "@tanstack/react-query"
-import { TriangleAlert } from "lucide-react"
+import { ArrowRightIcon, TriangleAlertIcon } from "lucide-react"
 import { toast } from "sonner"
+import { useMemo, useState } from "react"
+import { BusyButton } from "@/components/busy-button"
+import { DatePicker } from "@/components/date-picker"
+import { DialogContent, openDialog } from "@/components/dialogs"
+import { CheckRow, Choice, Field, FormError, Input, Textarea } from "@/components/form"
+import { Picker } from "@/components/picker"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { CheckRow, Segmented } from "@/components/ui/controls"
-import { openDialog } from "@/components/ui/dialogs"
-import { DatePicker } from "@/components/ui/date-picker"
-import { Field, FormError, Input, Textarea } from "@/components/ui/field"
-import { DialogContent } from "@/components/ui/overlay"
-import { Picker } from "@/components/ui/picker"
 import { useForm } from "@/lib/form"
 import { formatDate } from "@/lib/format"
-import { CONDITION } from "@/lib/meta"
-import { act, conflictsQuery, useCatalog, useSession } from "@/lib/queries"
+import type { CONDITION } from "@/lib/meta"
+import { act, conflictsQuery, useCatalog, useEquipment, useSession } from "@/lib/queries"
 import { plural } from "@/lib/utils"
+import { ItemPicker } from "./item-picker"
 import { createPerson, locationOptions, memberOptions } from "./options"
 
 type Item = Pick<EquipmentRow, "id" | "name">
-const subject = (items: Item[]) => (items.length === 1 ? items[0]!.name : plural(items.length, "item"))
+const subject = (items: Item[]) => (items.length === 1 ? items[0]!.name : plural(items.length, "asset"))
 const list = (items: Item[]) => (items.length > 1 ? items.map((i) => i.name).slice(0, 6).join(", ") + (items.length > 6 ? ` and ${items.length - 6} more` : "") : undefined)
+const PRESETS = { Today: 0, Tomorrow: 1, "In a week": 7, "In 2 weeks": 14, "In a month": 30 }
 
-function CheckoutDialog({ items, close }: { items: Item[]; close: () => void }) {
+type Length = "keep" | "loan"
+const LENGTHS: { value: Length; label: string }[] = [{ value: "keep", label: "Theirs to keep" }, { value: "loan", label: "On loan" }]
+
+/**
+ * Putting assets with a person. It starts from either end: some assets that need a person,
+ * or a person who needs some assets. Anything that's with somebody else moves straight over.
+ */
+function AssignDialog({ items, to, close }: { items?: Item[]; to?: { id: string; name: string }; close: () => void }) {
   const { member, today, can } = useSession()
-  const { activeMembers } = useCatalog()
+  const { activeMembers, member: people } = useCatalog()
+  const { data: equipment = [] } = useEquipment()
   const manage = can("equipment.manage")
-  const ids = items.map((i) => i.id)
-  const form = useForm(checkoutSchema, { ids, memberId: manage ? "" : member.id, dueOn: null as string | null, project: "", note: "", override: false }, async (data) => {
-    await act({ method: "POST", path: "/equipment/checkout", body: data })
-    const who = data.memberId === member.id ? "you" : activeMembers.find((m) => m.id === data.memberId)?.name
-    toast.success(`${subject(items)} checked out to ${who}${data.dueOn ? ` until ${formatDate(data.dueOn)}` : ""}`)
+  const [length, setLength] = useState<Length>(manage ? "keep" : "loan")
+  const byId = useMemo(() => new Map(equipment.map((e) => [e.id, e])), [equipment])
+  const form = useForm(checkoutSchema, { ids: items?.map((i) => i.id) ?? [], memberId: to?.id ?? (manage ? "" : member.id), dueOn: null as string | null, project: "", note: "", override: false, move: manage }, async (data): Promise<void> => {
+    if (length === "loan" && !data.dueOn) return form.fail({ dueOn: "Choose when it's coming back" })
+    await act({ method: "POST", path: "/equipment/checkout", body: length === "keep" ? { ...data, dueOn: null, project: null } : data })
+    const who = data.memberId === member.id ? "you" : (to?.name ?? people.get(data.memberId)?.name)
+    const what = subject(data.ids.map((id) => ({ id, name: byId.get(id)?.name ?? "It" })))
+    toast.success(length === "keep" ? `${what} assigned to ${who}` : `${what} lent to ${who} until ${formatDate(data.dueOn!)}`)
     close()
   })
   const { values: v, errors: e, set, text } = form
-  const { data: conflicts = [] } = useQuery(conflictsQuery(ids, today, v.dueOn ?? ""))
-  const others = activeMembers.filter((m) => m.id !== member.id)
+  const loan = length === "loan"
+  const { data: conflicts = [] } = useQuery(conflictsQuery(v.ids, today, loan ? (v.dueOn ?? today) : "", { moving: manage }))
+  const holders = [...new Set(v.ids.map((id) => byId.get(id)).filter((x) => x?.status === "out" && x.holderId !== v.memberId).map((x) => people.get(x?.holderId ?? "")?.name ?? "someone else"))]
+  const moving = manage && holders.length > 0
   const me = activeMembers.filter((m) => m.id === member.id)
+  const others = activeMembers.filter((m) => m.id !== member.id)
+  const action = !manage ? "Borrow" : loan ? "Lend" : moving && items ? "Move" : "Assign"
   return (
-    <DialogContent title={`Check out ${subject(items)}`} description={list(items)}
-      footer={<><Button variant="outline" onClick={close}>Cancel</Button><Button type="submit" form="checkout-form" busy={form.busy} disabled={conflicts.length > 0 && !(manage && v.override)}>Check out</Button></>}>
-      <form id="checkout-form" onSubmit={form.submit} noValidate className="grid gap-4">
-        {manage && (
-          <Field label="Who's taking it?" error={e.memberId && "Choose a person"}>
-            <Picker value={v.memberId || null} onChange={(id) => set({ memberId: id ?? "" })} options={memberOptions([...me, ...others])} placeholder="Choose a person" onCreate={can("people.manage") ? createPerson : undefined} />
+    <DialogContent size={items ? "md" : "lg"} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
+      title={items ? `${manage ? (moving ? "Move" : "Assign") : "Borrow"} ${subject(items)}` : `Assign assets to ${to!.name}`} description={items && list(items)}
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="assign-form" busy={form.busy} disabled={!v.ids.length || (conflicts.length > 0 && !(manage && v.override))}>{action}{!items && v.ids.length > 0 && ` ${plural(v.ids.length, "asset")}`}</BusyButton></>}>
+      <form id="assign-form" onSubmit={form.submit} noValidate className="flex flex-col gap-5">
+        {manage && !to && (
+          <Field label={moving ? "Who's getting it?" : "Who's it for?"} error={e.memberId && "Choose a person"}>
+            <Picker value={v.memberId || null} onChange={(id) => set({ memberId: id ?? "" })} options={memberOptions([...others, ...me])} placeholder="Choose a person" onCreate={can("people.manage") ? createPerson : undefined} />
           </Field>
         )}
-        <Field label="Due back" optional error={e.dueOn} hint={v.dueOn ? undefined : "Leave empty if it's theirs to keep using, like a laptop."}>
-          <DatePicker value={v.dueOn} onChange={(dueOn) => set({ dueOn })} min={today} today={today} presets={{ Today: 0, Tomorrow: 1, "In a week": 7, "In 2 weeks": 14, "In a month": 30 }} placeholder="No return date" />
-        </Field>
-        <Field label="Project" optional error={e.project}><Input placeholder="Summer campaign" {...text("project")} /></Field>
-        <Field label="Note" optional error={e.note}><Textarea rows={2} {...text("note")} /></Field>
-        {conflicts.length > 0 && (
-          <div className="grid gap-2 rounded-md bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
-            <p className="flex items-center gap-2 font-medium"><TriangleAlert className="size-4 shrink-0" />{v.dueOn ? "These dates clash with a booking" : "Somebody has booked this, so it needs a return date"}</p>
-            <ul className="grid gap-0.5 pl-6">{conflicts.slice(0, 5).map((c, i) => <li key={i}>{c.equipmentName}: {c.reason}</li>)}</ul>
-            {manage && <CheckRow label="Check out anyway" checked={v.override} onChange={(override) => set({ override })} className="pl-6 text-foreground" />}
+        {!items && (
+          <ItemPicker value={v.ids} onChange={(ids) => set({ ids })} only={(x) => (x.status === "available" || x.status === "out") && x.holderId !== to!.id}
+            hint={(x) => (x.status === "out" ? `With ${people.get(x.holderId ?? "")?.name ?? "someone"}` : undefined)} />
+        )}
+        {moving && <Alert><ArrowRightIcon /><AlertDescription>{holders.length === 1 ? `${v.ids.length === 1 || !items ? "This moves" : "Some of these move"} straight over from ${holders[0]}.` : `These move straight over from ${AND.format(holders.length > 3 ? [...holders.slice(0, 2), `${holders.length - 2} others`] : holders)}.`}</AlertDescription></Alert>}
+        {manage && <Field label="For how long?" hint={loan ? undefined : "Part of their everyday kit, like a laptop. Nobody gets chased for it."}><Choice fill label="For how long?" value={length} onChange={setLength} options={LENGTHS} /></Field>}
+        {loan && (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Back by" error={e.dueOn}><DatePicker value={v.dueOn} onChange={(dueOn) => set({ dueOn })} min={today} today={today} presets={PRESETS} /></Field>
+            <Field label="Project" optional error={e.project}><Input placeholder="Summer campaign" {...text("project")} /></Field>
           </div>
+        )}
+        <Field label="Note" optional error={e.note}><Textarea rows={2} placeholder={moving ? "Why it's moving, or what's in the bag" : "What's in the bag, or anything to know"} {...text("note")} /></Field>
+        {conflicts.length > 0 && (
+          <Alert>
+            <TriangleAlertIcon className="text-warning!" />
+            <AlertTitle>{loan ? "These dates clash with a booking" : "Somebody has booked this"}</AlertTitle>
+            <AlertDescription className="flex flex-col gap-2">
+              <ul>{conflicts.slice(0, 5).map((c, i) => <li key={i}>{c.equipmentName}: {c.reason}</li>)}</ul>
+              {manage && <CheckRow label="Go ahead anyway" checked={v.override} onChange={(override) => set({ override })} className="text-foreground" />}
+            </AlertDescription>
+          </Alert>
         )}
         <FormError>{form.error}</FormError>
       </form>
@@ -63,20 +93,42 @@ function CheckoutDialog({ items, close }: { items: Item[]; close: () => void }) 
   )
 }
 
-function ReturnDialog({ items, close }: { items: Item[]; close: () => void }) {
+const AND = new Intl.ListFormat("en", { type: "conjunction" })
+
+function DueDialog({ items, dueOn, close }: { items: Item[]; dueOn: string | null; close: () => void }) {
+  const { today } = useSession()
+  const [length, setLength] = useState<Length>("loan")
+  const form = useForm(dueSchema, { ids: items.map((i) => i.id), dueOn }, async (data): Promise<void> => {
+    if (length === "loan" && !data.dueOn) return form.fail({ dueOn: "Choose when it's coming back" })
+    await act({ method: "POST", path: "/equipment/due", body: { ids: data.ids, dueOn: length === "keep" ? null : data.dueOn } }, length === "keep" ? `${subject(items)} is now theirs to keep` : `${subject(items)} is due back ${formatDate(data.dueOn!)}`)
+    close()
+  })
+  return (
+    <DialogContent size="sm" title={dueOn ? "Change the return date" : "Set a return date"} description={items.length === 1 ? items[0]!.name : list(items)}
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="due-form" busy={form.busy}>Save</BusyButton></>}>
+      <form id="due-form" onSubmit={form.submit} noValidate className="flex flex-col gap-5">
+        <Field label="For how long?"><Choice fill label="For how long?" value={length} onChange={setLength} options={LENGTHS} /></Field>
+        {length === "loan" && <Field label="Back by" error={form.errors.dueOn}><DatePicker value={form.values.dueOn} onChange={(d) => form.set({ dueOn: d })} min={today} today={today} presets={PRESETS} /></Field>}
+        <FormError>{form.error}</FormError>
+      </form>
+    </DialogContent>
+  )
+}
+
+function ReturnDialog({ items, from, close }: { items: Item[]; from?: string; close: () => void }) {
   const { can } = useSession()
   const { locations } = useCatalog()
-  const form = useForm(returnSchema, { ids: items.map((i) => i.id), condition: null as keyof typeof CONDITION | null, locationId: null as string | null, note: "" }, async (data) => {
+  const form = useForm(returnSchema, { ids: items.map((i) => i.id), condition: null as keyof typeof CONDITION | null, locationId: null as string | null, note: "" }, async (data): Promise<void> => {
     await act({ method: "POST", path: "/equipment/return", body: data }, `${subject(items)} returned`)
     close()
   })
   const { values: v, set, text } = form
   return (
-    <DialogContent title={`Return ${subject(items)}`} description={list(items)}
-      footer={<><Button variant="outline" onClick={close}>Cancel</Button><Button type="submit" form="return-form" busy={form.busy}>Return</Button></>}>
-      <form id="return-form" onSubmit={form.submit} noValidate className="grid gap-4">
-        <Field label="Condition" hint={v.condition === "broken" ? "We'll let whoever looks after the equipment know." : undefined}>
-          <Segmented fill label="Condition" value={v.condition ?? "same"} onChange={(c) => set({ condition: c === "same" ? null : c })}
+    <DialogContent title={from ? `Take back ${subject(items)} from ${from}` : `Return ${subject(items)}`} description={list(items)}
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="return-form" busy={form.busy}>Mark as returned</BusyButton></>}>
+      <form id="return-form" onSubmit={form.submit} noValidate className="flex flex-col gap-5">
+        <Field label="Condition" hint={v.condition === "broken" ? "We'll let whoever looks after the assets know." : undefined}>
+          <Choice fill label="Condition" value={v.condition ?? "same"} onChange={(c) => set({ condition: c === "same" ? null : c })}
             options={[{ value: "same", label: "As it was" }, { value: "fair", label: "Fair" }, { value: "poor", label: "Poor" }, { value: "broken", label: "Broken" }]} />
         </Field>
         {can("equipment.manage") && locations.length > 0 && <Field label="Put it in" optional><Picker clearable value={v.locationId} onChange={(locationId) => set({ locationId })} options={locationOptions(locations)} placeholder="Its usual place" /></Field>}
@@ -87,5 +139,7 @@ function ReturnDialog({ items, close }: { items: Item[]; close: () => void }) {
   )
 }
 
-export const openCheckout = (items: Item[]) => openDialog((close) => <CheckoutDialog items={items} close={close} />)
-export const openReturn = (items: Item[]) => openDialog((close) => <ReturnDialog items={items} close={close} />)
+export const openAssign = (items: Item[]) => openDialog((close) => <AssignDialog items={items} close={close} />)
+export const openAssignTo = (to: { id: string; name: string }) => openDialog((close) => <AssignDialog to={to} close={close} />)
+export const openDue = (items: Item[], dueOn: string | null) => openDialog((close) => <DueDialog items={items} dueOn={dueOn} close={close} />)
+export const openReturn = (items: Item[], from?: string) => openDialog((close) => <ReturnDialog items={items} from={from} close={close} />)

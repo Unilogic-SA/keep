@@ -16,13 +16,16 @@ export function useForm<S extends z.ZodType, V extends Partial<z.input<S>> & obj
     setError(null)
   }, [])
 
+  /** For a rule the schema can't know about. */
+  const fail = (fields: Record<string, string>) => setErrors(fields)
+
   const submit = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault()
     // Portalled dialogs still bubble through React, so a nested form would submit its parent too.
     event?.stopPropagation()
     if (busy) return
     const form = event?.currentTarget
-    const fail = (fields: Record<string, string>, message: string | null) => {
+    const reject = (fields: Record<string, string>, message: string | null) => {
       setErrors(fields)
       setError(message)
       requestAnimationFrame(() => form?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus())
@@ -31,15 +34,16 @@ export function useForm<S extends z.ZodType, V extends Partial<z.input<S>> & obj
     if (!parsed.success) {
       const fields: Record<string, string> = {}
       for (const issue of parsed.error.issues) fields[issue.path.join(".")] ??= issue.message
-      return fail(fields, null)
+      return reject(fields, null)
     }
     setBusy(true)
     setError(null)
     try {
       await onSubmit(parsed.data)
+      pristine.current = values
     } catch (e) {
       const fields = e instanceof ApiError ? e.fields : {}
-      fail(fields, Object.keys(fields).some((k) => k in values) ? null : messageOf(e))
+      reject(fields, Object.keys(fields).some((k) => k in values) ? null : messageOf(e))
     } finally {
       setBusy(false)
     }
@@ -51,5 +55,5 @@ export function useForm<S extends z.ZodType, V extends Partial<z.input<S>> & obj
     name: String(key), value: (values[key] as string | null | undefined) ?? "",
     onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value } as unknown as Partial<V>),
   })
-  return { values, set, errors, error, busy, submit, dirty, text }
+  return { values, set, errors, error, busy, submit, fail, dirty, text }
 }

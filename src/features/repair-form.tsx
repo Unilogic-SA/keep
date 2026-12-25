@@ -1,11 +1,10 @@
-import { maintenanceSchema } from "@shared/schemas"
 import type { MaintenanceInfo } from "@shared/types"
+import { maintenanceSchema } from "@shared/schemas"
+import { BusyButton } from "@/components/busy-button"
+import { DatePicker } from "@/components/date-picker"
+import { DialogContent, openDialog } from "@/components/dialogs"
+import { CheckRow, Field, FormError, Input, MoneyInput, Textarea } from "@/components/form"
 import { Button } from "@/components/ui/button"
-import { CheckRow } from "@/components/ui/controls"
-import { openDialog } from "@/components/ui/dialogs"
-import { DatePicker } from "@/components/ui/date-picker"
-import { Field, FormError, Input, MoneyInput, Textarea } from "@/components/ui/field"
-import { DialogContent } from "@/components/ui/overlay"
 import { useForm } from "@/lib/form"
 import { act, useSession } from "@/lib/queries"
 import { ItemPicker } from "./item-picker"
@@ -25,15 +24,15 @@ function RepairDialog({ close, equipmentId, requestId, title, job, finish }: Opt
   const { values: v, errors: e, set, text } = form
   return (
     <DialogContent title={finish ? `Finish repair on ${job!.equipmentName}` : job ? "Edit repair" : "Log a repair or service"}
-      footer={<><Button variant="outline" onClick={close}>Cancel</Button><Button type="submit" form="repair-form" busy={form.busy}>{finish ? "Mark as done" : job ? "Save changes" : v.start ? "Send for repair" : "Schedule"}</Button></>}>
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="repair-form" busy={form.busy}>{finish ? "Mark as done" : job ? "Save changes" : v.start ? "Send for repair" : "Schedule"}</BusyButton></>}>
       <form id="repair-form" onSubmit={form.submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        {!job && !equipmentId && <div className="grid gap-1.5 sm:col-span-2"><p className="text-[13px] font-medium">Item</p><ItemPicker single value={v.equipmentId ? [v.equipmentId] : []} onChange={([id]) => set({ equipmentId: id ?? "" })} only={(x) => x.status !== "retired" && x.status !== "lost"} error={e.equipmentId && "Choose an item"} /></div>}
+        {!job && !equipmentId && <div className="grid gap-1.5 sm:col-span-2"><p className="text-sm font-medium">Asset</p><ItemPicker single value={v.equipmentId ? [v.equipmentId] : []} onChange={([id]) => set({ equipmentId: id ?? "" })} only={(x) => x.status !== "retired" && x.status !== "lost"} error={e.equipmentId && "Choose an item"} /></div>}
         <Field label="What needs doing?" error={e.title} className="sm:col-span-2"><Input placeholder="Replace the HDMI port" {...text("title")} /></Field>
         <Field label="Who's doing it?" optional error={e.vendor}><Input placeholder="Repair shop or person" {...text("vendor")} /></Field>
         <Field label={finish ? "Final cost" : "Cost"} optional error={e.costCents}><MoneyInput currency={org.currency} value={v.costCents} onChange={(costCents) => set({ costCents })} /></Field>
         {!finish && <Field label="Ready by" optional error={e.dueOn}><DatePicker today={today} value={v.dueOn} onChange={(dueOn) => set({ dueOn })} /></Field>}
         <Field label="Notes" optional className="sm:col-span-2"><Textarea rows={2} {...text("notes")} /></Field>
-        {!job && <CheckRow className="sm:col-span-2" label="It's going in now" hint="Takes the item out of circulation, and returns it if someone has it." checked={v.start} onChange={(start) => set({ start })} />}
+        {!job && <CheckRow className="sm:col-span-2" label="It's going in now" hint="Nobody can take it until it's done. If someone has it, it's marked as returned." checked={v.start} onChange={(start) => set({ start })} />}
         {form.error && <div className="sm:col-span-2"><FormError>{form.error}</FormError></div>}
       </form>
     </DialogContent>

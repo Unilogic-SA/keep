@@ -4,7 +4,9 @@ import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { NotFound, RouteError, RoutePending } from "@/components/states"
+import { applyBrand } from "@/lib/brand"
 import { queryClient } from "@/lib/queries"
+import { store } from "@/lib/utils"
 import { routeTree } from "./routeTree.gen"
 
 const router = createRouter({
@@ -23,6 +25,9 @@ const router = createRouter({
 declare module "@tanstack/react-router" {
   interface Register { router: typeof router }
 }
+
+// Inside the app, start out in the company's colour instead of changing into it once the workspace has loaded.
+if (!/^\/(login|signup|welcome|forgot|reset|invite|r|s)(\/|$)/i.test(location.pathname)) applyBrand({ name: "Keep", accent: store.get("accent", "") })
 
 window.__started = true
 const root = document.getElementById("root")!

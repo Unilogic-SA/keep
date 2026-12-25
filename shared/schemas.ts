@@ -22,7 +22,7 @@ const optionalUrl = z.string().trim().max(500).nullish().transform((v) => v || n
 const email = z.string().trim().toLowerCase().max(200).pipe(z.email("Enter a valid email address"))
 const optionalEmail = email.or(z.literal("")).nullish().transform((v) => v || null)
 const password = z.string().min(10, "Use at least 10 characters").max(200, "Use fewer than 200 characters")
-const ids = z.array(id).min(1, "Select at least one item").max(500, "Work on up to 500 items at a time")
+const ids = z.array(id).min(1, "Choose at least one asset").max(500, "Work on up to 500 assets at a time")
 const currency = z.enum(CURRENCIES)
 
 export const signupSchema = z.object({
@@ -122,7 +122,7 @@ export const kitSchema = z.object({ name: text(80, "Name"), notes: optional(500)
 
 export const bookingSchema = z.object({
   title: text(100, "A title"), memberId: id, startsOn: isoDate, endsOn: isoDate, notes: optional(1000),
-  equipmentIds: z.array(id).min(1, "Add at least one item").max(200),
+  equipmentIds: z.array(id).min(1, "Add at least one asset").max(200),
 }).refine((b) => b.endsOn >= b.startsOn, { path: ["endsOn"], message: "The end date is before the start date" })
 
 export const requestCreateSchema = z.object({

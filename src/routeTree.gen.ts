@@ -27,18 +27,26 @@ import { Route as AppSubscriptionsRouteImport } from './routes/_app.subscription
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as SCodeRouteImport } from './routes/s.$code'
-import { Route as AppEquipmentIndexRouteImport } from './routes/_app.equipment.index'
-import { Route as AppEquipmentIdRouteImport } from './routes/_app.equipment.$id'
+import { Route as AppAssetsIndexRouteImport } from './routes/_app.assets.index'
+import { Route as AppAssetsIdRouteImport } from './routes/_app.assets.$id'
 import { Route as AppPeopleIndexRouteImport } from './routes/_app.people.index'
 import { Route as AppPeopleIdRouteImport } from './routes/_app.people.$id'
 import { Route as AppRequestsIndexRouteImport } from './routes/_app.requests.index'
 import { Route as AppRequestsIdRouteImport } from './routes/_app.requests.$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
-import { Route as AppSettingsListsRouteImport } from './routes/_app.settings.lists'
+import { Route as AppSettingsAppearanceRouteImport } from './routes/_app.settings.appearance'
+import { Route as AppSettingsAssetsRouteImport } from './routes/_app.settings.assets'
+import { Route as AppSettingsBrandingRouteImport } from './routes/_app.settings.branding'
+import { Route as AppSettingsCategoriesRouteImport } from './routes/_app.settings.categories'
+import { Route as AppSettingsCompanyRouteImport } from './routes/_app.settings.company'
+import { Route as AppSettingsLocationsRouteImport } from './routes/_app.settings.locations'
 import { Route as AppSettingsProfileRouteImport } from './routes/_app.settings.profile'
-import { Route as AppSettingsWorkspaceRouteImport } from './routes/_app.settings.workspace'
+import { Route as AppSettingsSecurityRouteImport } from './routes/_app.settings.security'
+import { Route as AppSettingsSubscriptionsRouteImport } from './routes/_app.settings.subscriptions'
+import { Route as AppSettingsWorkspacesRouteImport } from './routes/_app.settings.workspaces'
 import { Route as AppStocktakesIndexRouteImport } from './routes/_app.stocktakes.index'
 import { Route as AppStocktakesIdRouteImport } from './routes/_app.stocktakes.$id'
+import { Route as AppPeopleIdHandoverRouteImport } from './routes/_app.people.$id_.handover'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -129,14 +137,14 @@ const SCodeRoute = SCodeRouteImport.update({
   path: '/s/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppEquipmentIndexRoute = AppEquipmentIndexRouteImport.update({
-  id: '/equipment/',
-  path: '/equipment/',
+const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
+  id: '/assets/',
+  path: '/assets/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppEquipmentIdRoute = AppEquipmentIdRouteImport.update({
-  id: '/equipment/$id',
-  path: '/equipment/$id',
+const AppAssetsIdRoute = AppAssetsIdRouteImport.update({
+  id: '/assets/$id',
+  path: '/assets/$id',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPeopleIndexRoute = AppPeopleIndexRouteImport.update({
@@ -164,9 +172,34 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppSettingsListsRoute = AppSettingsListsRouteImport.update({
-  id: '/lists',
-  path: '/lists',
+const AppSettingsAppearanceRoute = AppSettingsAppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAssetsRoute = AppSettingsAssetsRouteImport.update({
+  id: '/assets',
+  path: '/assets',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsBrandingRoute = AppSettingsBrandingRouteImport.update({
+  id: '/branding',
+  path: '/branding',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsCategoriesRoute = AppSettingsCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsCompanyRoute = AppSettingsCompanyRouteImport.update({
+  id: '/company',
+  path: '/company',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsLocationsRoute = AppSettingsLocationsRouteImport.update({
+  id: '/locations',
+  path: '/locations',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsProfileRoute = AppSettingsProfileRouteImport.update({
@@ -174,9 +207,20 @@ const AppSettingsProfileRoute = AppSettingsProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppSettingsWorkspaceRoute = AppSettingsWorkspaceRouteImport.update({
-  id: '/workspace',
-  path: '/workspace',
+const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsSubscriptionsRoute =
+  AppSettingsSubscriptionsRouteImport.update({
+    id: '/subscriptions',
+    path: '/subscriptions',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsWorkspacesRoute = AppSettingsWorkspacesRouteImport.update({
+  id: '/workspaces',
+  path: '/workspaces',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppStocktakesIndexRoute = AppStocktakesIndexRouteImport.update({
@@ -187,6 +231,11 @@ const AppStocktakesIndexRoute = AppStocktakesIndexRouteImport.update({
 const AppStocktakesIdRoute = AppStocktakesIdRouteImport.update({
   id: '/stocktakes/$id',
   path: '/stocktakes/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPeopleIdHandoverRoute = AppPeopleIdHandoverRouteImport.update({
+  id: '/people/$id_/handover',
+  path: '/people/$id/handover',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -208,18 +257,26 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/r/$token': typeof RTokenRoute
   '/s/$code': typeof SCodeRoute
-  '/equipment/$id': typeof AppEquipmentIdRoute
+  '/assets/$id': typeof AppAssetsIdRoute
   '/people/$id': typeof AppPeopleIdRoute
   '/requests/$id': typeof AppRequestsIdRoute
-  '/settings/lists': typeof AppSettingsListsRoute
+  '/settings/appearance': typeof AppSettingsAppearanceRoute
+  '/settings/assets': typeof AppSettingsAssetsRoute
+  '/settings/branding': typeof AppSettingsBrandingRoute
+  '/settings/categories': typeof AppSettingsCategoriesRoute
+  '/settings/company': typeof AppSettingsCompanyRoute
+  '/settings/locations': typeof AppSettingsLocationsRoute
   '/settings/profile': typeof AppSettingsProfileRoute
-  '/settings/workspace': typeof AppSettingsWorkspaceRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/subscriptions': typeof AppSettingsSubscriptionsRoute
+  '/settings/workspaces': typeof AppSettingsWorkspacesRoute
   '/stocktakes/$id': typeof AppStocktakesIdRoute
-  '/equipment/': typeof AppEquipmentIndexRoute
+  '/assets/': typeof AppAssetsIndexRoute
   '/people/': typeof AppPeopleIndexRoute
   '/requests/': typeof AppRequestsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/stocktakes/': typeof AppStocktakesIndexRoute
+  '/people/$id/handover': typeof AppPeopleIdHandoverRoute
 }
 export interface FileRoutesByTo {
   '/forgot': typeof ForgotRoute
@@ -238,18 +295,26 @@ export interface FileRoutesByTo {
   '/r/$token': typeof RTokenRoute
   '/s/$code': typeof SCodeRoute
   '/': typeof AppIndexRoute
-  '/equipment/$id': typeof AppEquipmentIdRoute
+  '/assets/$id': typeof AppAssetsIdRoute
   '/people/$id': typeof AppPeopleIdRoute
   '/requests/$id': typeof AppRequestsIdRoute
-  '/settings/lists': typeof AppSettingsListsRoute
+  '/settings/appearance': typeof AppSettingsAppearanceRoute
+  '/settings/assets': typeof AppSettingsAssetsRoute
+  '/settings/branding': typeof AppSettingsBrandingRoute
+  '/settings/categories': typeof AppSettingsCategoriesRoute
+  '/settings/company': typeof AppSettingsCompanyRoute
+  '/settings/locations': typeof AppSettingsLocationsRoute
   '/settings/profile': typeof AppSettingsProfileRoute
-  '/settings/workspace': typeof AppSettingsWorkspaceRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/subscriptions': typeof AppSettingsSubscriptionsRoute
+  '/settings/workspaces': typeof AppSettingsWorkspacesRoute
   '/stocktakes/$id': typeof AppStocktakesIdRoute
-  '/equipment': typeof AppEquipmentIndexRoute
+  '/assets': typeof AppAssetsIndexRoute
   '/people': typeof AppPeopleIndexRoute
   '/requests': typeof AppRequestsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/stocktakes': typeof AppStocktakesIndexRoute
+  '/people/$id/handover': typeof AppPeopleIdHandoverRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -271,18 +336,26 @@ export interface FileRoutesById {
   '/r/$token': typeof RTokenRoute
   '/s/$code': typeof SCodeRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/equipment/$id': typeof AppEquipmentIdRoute
+  '/_app/assets/$id': typeof AppAssetsIdRoute
   '/_app/people/$id': typeof AppPeopleIdRoute
   '/_app/requests/$id': typeof AppRequestsIdRoute
-  '/_app/settings/lists': typeof AppSettingsListsRoute
+  '/_app/settings/appearance': typeof AppSettingsAppearanceRoute
+  '/_app/settings/assets': typeof AppSettingsAssetsRoute
+  '/_app/settings/branding': typeof AppSettingsBrandingRoute
+  '/_app/settings/categories': typeof AppSettingsCategoriesRoute
+  '/_app/settings/company': typeof AppSettingsCompanyRoute
+  '/_app/settings/locations': typeof AppSettingsLocationsRoute
   '/_app/settings/profile': typeof AppSettingsProfileRoute
-  '/_app/settings/workspace': typeof AppSettingsWorkspaceRoute
+  '/_app/settings/security': typeof AppSettingsSecurityRoute
+  '/_app/settings/subscriptions': typeof AppSettingsSubscriptionsRoute
+  '/_app/settings/workspaces': typeof AppSettingsWorkspacesRoute
   '/_app/stocktakes/$id': typeof AppStocktakesIdRoute
-  '/_app/equipment/': typeof AppEquipmentIndexRoute
+  '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/requests/': typeof AppRequestsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/stocktakes/': typeof AppStocktakesIndexRoute
+  '/_app/people/$id_/handover': typeof AppPeopleIdHandoverRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -304,18 +377,26 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/r/$token'
     | '/s/$code'
-    | '/equipment/$id'
+    | '/assets/$id'
     | '/people/$id'
     | '/requests/$id'
-    | '/settings/lists'
+    | '/settings/appearance'
+    | '/settings/assets'
+    | '/settings/branding'
+    | '/settings/categories'
+    | '/settings/company'
+    | '/settings/locations'
     | '/settings/profile'
-    | '/settings/workspace'
+    | '/settings/security'
+    | '/settings/subscriptions'
+    | '/settings/workspaces'
     | '/stocktakes/$id'
-    | '/equipment/'
+    | '/assets/'
     | '/people/'
     | '/requests/'
     | '/settings/'
     | '/stocktakes/'
+    | '/people/$id/handover'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/forgot'
@@ -334,18 +415,26 @@ export interface FileRouteTypes {
     | '/r/$token'
     | '/s/$code'
     | '/'
-    | '/equipment/$id'
+    | '/assets/$id'
     | '/people/$id'
     | '/requests/$id'
-    | '/settings/lists'
+    | '/settings/appearance'
+    | '/settings/assets'
+    | '/settings/branding'
+    | '/settings/categories'
+    | '/settings/company'
+    | '/settings/locations'
     | '/settings/profile'
-    | '/settings/workspace'
+    | '/settings/security'
+    | '/settings/subscriptions'
+    | '/settings/workspaces'
     | '/stocktakes/$id'
-    | '/equipment'
+    | '/assets'
     | '/people'
     | '/requests'
     | '/settings'
     | '/stocktakes'
+    | '/people/$id/handover'
   id:
     | '__root__'
     | '/_app'
@@ -366,18 +455,26 @@ export interface FileRouteTypes {
     | '/r/$token'
     | '/s/$code'
     | '/_app/'
-    | '/_app/equipment/$id'
+    | '/_app/assets/$id'
     | '/_app/people/$id'
     | '/_app/requests/$id'
-    | '/_app/settings/lists'
+    | '/_app/settings/appearance'
+    | '/_app/settings/assets'
+    | '/_app/settings/branding'
+    | '/_app/settings/categories'
+    | '/_app/settings/company'
+    | '/_app/settings/locations'
     | '/_app/settings/profile'
-    | '/_app/settings/workspace'
+    | '/_app/settings/security'
+    | '/_app/settings/subscriptions'
+    | '/_app/settings/workspaces'
     | '/_app/stocktakes/$id'
-    | '/_app/equipment/'
+    | '/_app/assets/'
     | '/_app/people/'
     | '/_app/requests/'
     | '/_app/settings/'
     | '/_app/stocktakes/'
+    | '/_app/people/$id_/handover'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -520,18 +617,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/equipment/': {
-      id: '/_app/equipment/'
-      path: '/equipment'
-      fullPath: '/equipment/'
-      preLoaderRoute: typeof AppEquipmentIndexRouteImport
+    '/_app/assets/': {
+      id: '/_app/assets/'
+      path: '/assets'
+      fullPath: '/assets/'
+      preLoaderRoute: typeof AppAssetsIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/equipment/$id': {
-      id: '/_app/equipment/$id'
-      path: '/equipment/$id'
-      fullPath: '/equipment/$id'
-      preLoaderRoute: typeof AppEquipmentIdRouteImport
+    '/_app/assets/$id': {
+      id: '/_app/assets/$id'
+      path: '/assets/$id'
+      fullPath: '/assets/$id'
+      preLoaderRoute: typeof AppAssetsIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/people/': {
@@ -569,11 +666,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/lists': {
-      id: '/_app/settings/lists'
-      path: '/lists'
-      fullPath: '/settings/lists'
-      preLoaderRoute: typeof AppSettingsListsRouteImport
+    '/_app/settings/appearance': {
+      id: '/_app/settings/appearance'
+      path: '/appearance'
+      fullPath: '/settings/appearance'
+      preLoaderRoute: typeof AppSettingsAppearanceRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/assets': {
+      id: '/_app/settings/assets'
+      path: '/assets'
+      fullPath: '/settings/assets'
+      preLoaderRoute: typeof AppSettingsAssetsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/branding': {
+      id: '/_app/settings/branding'
+      path: '/branding'
+      fullPath: '/settings/branding'
+      preLoaderRoute: typeof AppSettingsBrandingRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/categories': {
+      id: '/_app/settings/categories'
+      path: '/categories'
+      fullPath: '/settings/categories'
+      preLoaderRoute: typeof AppSettingsCategoriesRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/company': {
+      id: '/_app/settings/company'
+      path: '/company'
+      fullPath: '/settings/company'
+      preLoaderRoute: typeof AppSettingsCompanyRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/locations': {
+      id: '/_app/settings/locations'
+      path: '/locations'
+      fullPath: '/settings/locations'
+      preLoaderRoute: typeof AppSettingsLocationsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/profile': {
@@ -583,11 +715,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsProfileRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/workspace': {
-      id: '/_app/settings/workspace'
-      path: '/workspace'
-      fullPath: '/settings/workspace'
-      preLoaderRoute: typeof AppSettingsWorkspaceRouteImport
+    '/_app/settings/security': {
+      id: '/_app/settings/security'
+      path: '/security'
+      fullPath: '/settings/security'
+      preLoaderRoute: typeof AppSettingsSecurityRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/subscriptions': {
+      id: '/_app/settings/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/settings/subscriptions'
+      preLoaderRoute: typeof AppSettingsSubscriptionsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/workspaces': {
+      id: '/_app/settings/workspaces'
+      path: '/workspaces'
+      fullPath: '/settings/workspaces'
+      preLoaderRoute: typeof AppSettingsWorkspacesRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/stocktakes/': {
@@ -604,20 +750,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStocktakesIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/people/$id_/handover': {
+      id: '/_app/people/$id_/handover'
+      path: '/people/$id/handover'
+      fullPath: '/people/$id/handover'
+      preLoaderRoute: typeof AppPeopleIdHandoverRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppSettingsRouteChildren {
-  AppSettingsListsRoute: typeof AppSettingsListsRoute
+  AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
+  AppSettingsAssetsRoute: typeof AppSettingsAssetsRoute
+  AppSettingsBrandingRoute: typeof AppSettingsBrandingRoute
+  AppSettingsCategoriesRoute: typeof AppSettingsCategoriesRoute
+  AppSettingsCompanyRoute: typeof AppSettingsCompanyRoute
+  AppSettingsLocationsRoute: typeof AppSettingsLocationsRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
-  AppSettingsWorkspaceRoute: typeof AppSettingsWorkspaceRoute
+  AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
+  AppSettingsSubscriptionsRoute: typeof AppSettingsSubscriptionsRoute
+  AppSettingsWorkspacesRoute: typeof AppSettingsWorkspacesRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
-  AppSettingsListsRoute: AppSettingsListsRoute,
+  AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
+  AppSettingsAssetsRoute: AppSettingsAssetsRoute,
+  AppSettingsBrandingRoute: AppSettingsBrandingRoute,
+  AppSettingsCategoriesRoute: AppSettingsCategoriesRoute,
+  AppSettingsCompanyRoute: AppSettingsCompanyRoute,
+  AppSettingsLocationsRoute: AppSettingsLocationsRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,
-  AppSettingsWorkspaceRoute: AppSettingsWorkspaceRoute,
+  AppSettingsSecurityRoute: AppSettingsSecurityRoute,
+  AppSettingsSubscriptionsRoute: AppSettingsSubscriptionsRoute,
+  AppSettingsWorkspacesRoute: AppSettingsWorkspacesRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
@@ -635,14 +802,15 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppEquipmentIdRoute: typeof AppEquipmentIdRoute
+  AppAssetsIdRoute: typeof AppAssetsIdRoute
   AppPeopleIdRoute: typeof AppPeopleIdRoute
   AppRequestsIdRoute: typeof AppRequestsIdRoute
   AppStocktakesIdRoute: typeof AppStocktakesIdRoute
-  AppEquipmentIndexRoute: typeof AppEquipmentIndexRoute
+  AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
   AppRequestsIndexRoute: typeof AppRequestsIndexRoute
   AppStocktakesIndexRoute: typeof AppStocktakesIndexRoute
+  AppPeopleIdHandoverRoute: typeof AppPeopleIdHandoverRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -655,14 +823,15 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
   AppIndexRoute: AppIndexRoute,
-  AppEquipmentIdRoute: AppEquipmentIdRoute,
+  AppAssetsIdRoute: AppAssetsIdRoute,
   AppPeopleIdRoute: AppPeopleIdRoute,
   AppRequestsIdRoute: AppRequestsIdRoute,
   AppStocktakesIdRoute: AppStocktakesIdRoute,
-  AppEquipmentIndexRoute: AppEquipmentIndexRoute,
+  AppAssetsIndexRoute: AppAssetsIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
   AppRequestsIndexRoute: AppRequestsIndexRoute,
   AppStocktakesIndexRoute: AppStocktakesIndexRoute,
+  AppPeopleIdHandoverRoute: AppPeopleIdHandoverRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

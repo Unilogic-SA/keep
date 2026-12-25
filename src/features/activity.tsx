@@ -1,7 +1,7 @@
 import type { ActivityEntry } from "@shared/types"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
-import { Avatar } from "@/components/ui/display"
+import { PersonAvatar } from "@/components/person"
 import { formatDate, formatDateTime, money, timeAgo } from "@/lib/format"
 import { BOOKING_STATUS, CONDITION, CYCLE, EQUIPMENT_STATUS, PRIORITY, REQUEST_STATUS, SUBSCRIPTION_STATUS } from "@/lib/meta"
 import { useCatalog, useSession } from "@/lib/queries"
@@ -9,10 +9,11 @@ import { useCatalog, useSession } from "@/lib/queries"
 const FIELD: Record<string, string> = {
   assetTag: "asset tag", categoryId: "category", locationId: "location", purchasedOn: "purchase date", priceCents: "price", receiptUrl: "receipt link", warrantyUntil: "warranty",
   serviceIntervalMonths: "service interval", nextServiceOn: "next service", serial: "serial number", costCents: "cost", renewsOn: "renewal date", autoRenew: "auto-renewal", ownerId: "owner",
-  assigneeId: "assignee", paymentMethod: "payment method", active: "access", url: "website", assetPrefix: "asset tag prefix", publicRequests: "requests from labels", selfCheckout: "self check-out",
+  assigneeId: "assignee", paymentMethod: "payment method", active: "access", url: "website", assetPrefix: "asset tag prefix", publicRequests: "requests from labels", selfCheckout: "borrowing",
   foundMessage: "found message", renewalNoticeDays: "renewal reminder", timezone: "time zone", logoFileId: "logo",
+  phone: "phone number", startedOn: "start date", accent: "colour", legalName: "registered name", registration: "registration number", website: "website", address: "address", email: "email address", title: "job title", dueOn: "return date", name: "name",
 }
-const LINKS = { equipment: "/equipment/$id", request: "/requests/$id", person: "/people/$id", audit: "/stocktakes/$id" } as const
+const LINKS = { equipment: "/assets/$id", request: "/requests/$id", person: "/people/$id", audit: "/stocktakes/$id" } as const
 
 export function useDescribe() {
   const { org, can } = useSession()
@@ -46,12 +47,14 @@ export function useDescribe() {
       case "deleted": return <>deleted {it}</>
       case "cancelled": return <>cancelled {it}</>
       case "completed": return <>finished the stocktake {it}, with {d.found} of {d.expected} found</>
-      case "checked_out": return <>checked {it} out to {d.to}{d.project && ` for ${d.project}`}{d.dueOn && `, due ${formatDate(d.dueOn)}`}</>
+      case "checked_out": return d.dueOn ? <>lent {it} to {d.to}{d.project && ` for ${d.project}`}, back by {formatDate(d.dueOn)}</> : <>assigned {it} to {d.to}</>
+      case "moved": return <>moved {it} from {d.from} to {d.to}{d.dueOn && `, back by ${formatDate(d.dueOn)}`}</>
+      case "due_changed": return d.dueOn ? <>changed the return date of {it} to {formatDate(d.dueOn)}</> : <>made {it} theirs to keep</>
       case "returned": return <>returned {it}{d.condition && `, condition ${CONDITION[d.condition as keyof typeof CONDITION]?.toLowerCase()}`}{d.note && <>: “{d.note}”</>}</>
       case "relabelled": return <>printed a new label for {it}</>
       case "labelled": return <>put a label on {it}</>
       case "found": return <>found {it} again</>
-      case "imported": return <>imported {d.count} items</>
+      case "imported": return <>imported {d.count} assets</>
       case "repair_started": return <>sent {it} for repair{d.title && `: ${d.title}`}</>
       case "repair_scheduled": return <>scheduled a service for {it}{d.title && `: ${d.title}`}</>
       case "repair_done": return <>got {it} back from repair{d.costCents ? ` for ${money(d.costCents, org.currency)}` : ""}</>
@@ -78,12 +81,12 @@ export function useDescribe() {
 export function ActivityList({ entries, withName = true }: { entries: ActivityEntry[]; withName?: boolean }) {
   const describe = useDescribe()
   return (
-    <ol className="grid gap-3.5">
+    <ol className="flex flex-col gap-4">
       {entries.map((a) => (
-        <li key={a.id} className="flex gap-2.5 text-[13px] leading-5">
-          <Avatar name={a.actorName} size="xs" className="mt-px" />
+        <li key={a.id} className="flex gap-2.5">
+          <PersonAvatar name={a.actorName} size="sm" className="-mt-0.5" />
           <p className="min-w-0 flex-1 break-words text-muted-foreground"><span className="font-medium text-foreground">{a.actorName}</span> {describe(a, withName)}</p>
-          <time dateTime={new Date(a.createdAt).toISOString()} title={formatDateTime(a.createdAt)} className="shrink-0 whitespace-nowrap text-xs leading-5 text-muted-foreground">{timeAgo(a.createdAt)}</time>
+          <time dateTime={new Date(a.createdAt).toISOString()} title={formatDateTime(a.createdAt)} className="shrink-0 text-xs leading-5 whitespace-nowrap text-muted-foreground">{timeAgo(a.createdAt)}</time>
         </li>
       ))}
     </ol>
