@@ -19,6 +19,22 @@
           d.classList.toggle("dark", dark)
           document.querySelector('meta[name="theme-color"]').content = dark ? "#101113" : "#f7f8fa"
         } catch (e) {}
+        // Right after a release, a page can ask for app files that aren't there yet or any more. Cloudflare sends
+        // this page instead, and browsers may keep that for a year. So fetch every file afresh, then reload.
+        w.__repair = function () {
+          try {
+            var now = Date.now()
+            var tries = JSON.parse(sessionStorage.getItem("keep.repair") || "[]").filter(function (t) { return now - t < 60000 })
+            if (tries.length > 4) return false
+            sessionStorage.setItem("keep.repair", JSON.stringify(tries.concat(now)))
+            setTimeout(function () {
+              var files = performance.getEntriesByType("resource").filter(function (r) { return r.name.indexOf("/assets/") > 0 })
+              Promise.all(files.map(function (r) { return fetch(r.name, { cache: "reload" }).catch(function () {}) })).then(function () { location.reload() })
+            }, tries.length * 1500)
+            return true
+          } catch (e) { return false }
+        }
+        w.addEventListener("error", function (e) { if (!w.__started && e.target && e.target.tagName === "SCRIPT") w.__repair() }, true)
         if (!/^\/(login|signup|forgot|reset|r)(\/|$)/i.test(location.pathname)) {
           w.__me = fetch("/api/me").catch(function () { return null })
         }

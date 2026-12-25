@@ -18,7 +18,7 @@ async function makeDetector(): Promise<Detect> {
     const detector = new BarcodeDetector({ formats: ["qr_code"] })
     return async (video) => (await detector.detect(video))[0]?.rawValue ?? null
   }
-  const { default: jsQR } = await import("jsqr")
+  const { default: jsQR } = await import("jsqr").catch((error: unknown) => { window.__repair(); throw error })
   const canvas = document.createElement("canvas")
   const context = canvas.getContext("2d", { willReadFrequently: true })!
   return async (video) => {

@@ -24,15 +24,7 @@ declare module "@tanstack/react-router" {
   interface Register { router: typeof router }
 }
 
-// After a deploy, old tabs ask for chunks that no longer exist. One reload fixes that; the guard stops a loop.
-window.addEventListener("vite:preloadError", (event) => {
-  const last = Number(sessionStorage.getItem("keep.reloaded") ?? 0)
-  if (Date.now() - last < 30_000) return
-  event.preventDefault()
-  sessionStorage.setItem("keep.reloaded", String(Date.now()))
-  location.reload()
-})
-
+window.__started = true
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>
