@@ -24,6 +24,7 @@ import { Route as AppRepairsRouteImport } from './routes/_app.repairs'
 import { Route as AppScanRouteImport } from './routes/_app.scan'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app.subscriptions'
+import { Route as EquipmentSplatRouteImport } from './routes/equipment.$'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as RTokenRouteImport } from './routes/r.$token'
 import { Route as SCodeRouteImport } from './routes/s.$code'
@@ -121,6 +122,11 @@ const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
   getParentRoute: () => AppRoute,
+} as any)
+const EquipmentSplatRoute = EquipmentSplatRouteImport.update({
+  id: '/equipment/$',
+  path: '/equipment/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
@@ -254,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/scan': typeof AppScanRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/equipment/$': typeof EquipmentSplatRoute
   '/invite/$token': typeof InviteTokenRoute
   '/r/$token': typeof RTokenRoute
   '/s/$code': typeof SCodeRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/repairs': typeof AppRepairsRoute
   '/scan': typeof AppScanRoute
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/equipment/$': typeof EquipmentSplatRoute
   '/invite/$token': typeof InviteTokenRoute
   '/r/$token': typeof RTokenRoute
   '/s/$code': typeof SCodeRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/_app/scan': typeof AppScanRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/subscriptions': typeof AppSubscriptionsRoute
+  '/equipment/$': typeof EquipmentSplatRoute
   '/invite/$token': typeof InviteTokenRoute
   '/r/$token': typeof RTokenRoute
   '/s/$code': typeof SCodeRoute
@@ -374,6 +383,7 @@ export interface FileRouteTypes {
     | '/scan'
     | '/settings'
     | '/subscriptions'
+    | '/equipment/$'
     | '/invite/$token'
     | '/r/$token'
     | '/s/$code'
@@ -411,6 +421,7 @@ export interface FileRouteTypes {
     | '/repairs'
     | '/scan'
     | '/subscriptions'
+    | '/equipment/$'
     | '/invite/$token'
     | '/r/$token'
     | '/s/$code'
@@ -451,6 +462,7 @@ export interface FileRouteTypes {
     | '/_app/scan'
     | '/_app/settings'
     | '/_app/subscriptions'
+    | '/equipment/$'
     | '/invite/$token'
     | '/r/$token'
     | '/s/$code'
@@ -484,6 +496,7 @@ export interface RootRouteChildren {
   ResetRoute: typeof ResetRoute
   SignupRoute: typeof SignupRoute
   WelcomeRoute: typeof WelcomeRoute
+  EquipmentSplatRoute: typeof EquipmentSplatRoute
   InviteTokenRoute: typeof InviteTokenRoute
   RTokenRoute: typeof RTokenRoute
   SCodeRoute: typeof SCodeRoute
@@ -595,6 +608,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/subscriptions'
       preLoaderRoute: typeof AppSubscriptionsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/equipment/$': {
+      id: '/equipment/$'
+      path: '/equipment/$'
+      fullPath: '/equipment/$'
+      preLoaderRoute: typeof EquipmentSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/invite/$token': {
       id: '/invite/$token'
@@ -843,6 +863,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetRoute: ResetRoute,
   SignupRoute: SignupRoute,
   WelcomeRoute: WelcomeRoute,
+  EquipmentSplatRoute: EquipmentSplatRoute,
   InviteTokenRoute: InviteTokenRoute,
   RTokenRoute: RTokenRoute,
   SCodeRoute: SCodeRoute,

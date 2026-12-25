@@ -265,7 +265,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
       db.select().from(activity).where(and(eq(activity.orgId, org.id), eq(activity.entityType, "equipment"), eq(activity.entityId, id)))
         .orderBy(desc(activity.createdAt)).limit(100),
     ])
-    if (!row) throw notFound("That item")
+    if (!row) throw notFound("That asset")
     const upcoming = await loadBookings(db, and(
       eq(bookings.orgId, org.id), eq(bookings.status, "booked"),
       inList(bookings.id, (await db.select({ id: bookingItems.bookingId }).from(bookingItems).where(eq(bookingItems.equipmentId, id))).map((b) => b.id)),
@@ -288,7 +288,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
     const { db, org } = c.var
     const id = c.req.param("id")
     const [before] = await db.select().from(equipment).where(and(eq(equipment.id, id), eq(equipment.orgId, org.id)))
-    if (!before) throw notFound("That item")
+    if (!before) throw notFound("That asset")
     const { assetTag, ...rest } = input
     // An asset tag can be changed but not blanked.
     const patch = { ...rest, ...(assetTag ? { assetTag } : {}) }

@@ -29,6 +29,9 @@ declare module "@tanstack/react-router" {
 // Inside the app, start out in the company's colour instead of changing into it once the workspace has loaded.
 if (!/^\/(login|signup|welcome|forgot|reset|invite|r|s)(\/|$)/i.test(location.pathname)) applyBrand({ name: "Keep", accent: store.get("accent", "") })
 
+// Fetch the page's own code while the account loads, not after it.
+for (const route of router.getMatchedRoutes(location.pathname)[0]) void router.loadRouteChunk(route)?.catch(() => {})
+
 window.__started = true
 const root = document.getElementById("root")!
 root.className = ""
