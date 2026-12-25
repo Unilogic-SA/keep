@@ -16,7 +16,7 @@ import { openBooking } from "./booking-form"
 import { EquipmentForm } from "./equipment-form"
 import { openImport } from "./import-dialog"
 import { matches, toWords } from "./item-picker"
-import { NAV, SETTINGS } from "./nav"
+import { PAGES, SETTINGS } from "./nav"
 import { openPerson } from "./person-form"
 import { openRepair } from "./repair-form"
 import { openRequest } from "./request-form"
@@ -55,7 +55,7 @@ export function Palette() {
     ...(can("people.manage") ? [{ label: "Add a person", icon: UserPlusIcon, words: "invite team member", run: () => openPerson() }] : []),
     { label: "Switch between light and dark", icon: SunMoonIcon, words: "theme", run: () => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark") },
   ].filter((a) => hit(a.label, "words" in a ? a.words : ""))
-  const pages = [...NAV.flatMap((g) => g.items), SETTINGS].filter((p) => (!p.needs || can(p.needs)) && hit(p.label, p.keywords))
+  const pages = [...PAGES, SETTINGS].filter((p) => (!p.needs || can(p.needs)) && hit(p.label, p.keywords))
   // Every settings page can be searched for, but listing them all up front would only get in the way.
   const settings = words.length ? SETTINGS_PAGES.flatMap((g) => g.items).filter((p) => (!p.needs || can(p.needs)) && hit(p.label, p.keywords, "settings")) : []
   const code = query ? parseScan(query) : null
@@ -86,7 +86,7 @@ export function Palette() {
             ))}</CommandGroup>}
             {plans.length > 0 && <CommandGroup heading="Subscriptions">{plans.map((s) => <CommandItem key={s.id} value={s.id} onSelect={go(() => navigate({ to: "/subscriptions", search: { id: s.id } }))}><CreditCardIcon />{s.name}</CommandItem>)}</CommandGroup>}
             {actions.length > 0 && <CommandGroup heading="Do something">{actions.map((a) => <CommandItem key={a.label} value={a.label} onSelect={go(() => void a.run())}><a.icon />{a.label}</CommandItem>)}</CommandGroup>}
-            {pages.length > 0 && <CommandGroup heading="Go to">{pages.map((p) => <CommandItem key={p.label} value={`page-${p.label}`} onSelect={go(() => navigate({ to: p.to as "/" }))}><p.icon />{p.label}</CommandItem>)}</CommandGroup>}
+            {pages.length > 0 && <CommandGroup heading="Go to">{pages.map((p) => <CommandItem key={p.label} value={`page-${p.label}`} onSelect={go(() => navigate({ to: p.to as "/", search: p.view ? { view: p.view } : {} }))}><p.icon />{p.label}</CommandItem>)}</CommandGroup>}
             {settings.length > 0 && <CommandGroup heading="Settings">{settings.map((p) => <CommandItem key={p.label} value={`settings-${p.label}`} onSelect={go(() => navigate({ to: p.to as "/" }))}><p.icon />{p.label}</CommandItem>)}</CommandGroup>}
           </CommandList>
         </Command>

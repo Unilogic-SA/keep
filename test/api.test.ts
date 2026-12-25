@@ -454,6 +454,15 @@ describe("people and what's with them", () => {
     await owner.ok("POST", "/equipment/return", { ids: [ids[0]] })
     expect((await owner.ok("GET", `/people/${id}`)).holding).toBe(1)
   })
+  it("flags a new starter until they've been given something", async () => {
+    const { client: owner } = await workspace()
+    const { id } = await owner.ok("POST", "/people", { name: "Nomsa", startedOn: day(-3) })
+    await owner.ok("POST", "/people", { name: "Old hand", startedOn: day(-90) })
+    const starters = async () => (await owner.ok("GET", "/dashboard")).attention.filter((a: any) => a.kind === "starter")
+    expect(await starters()).toMatchObject([{ id, title: "Nomsa", link: `/people/${id}` }])
+    await addItem(owner, { holderId: id })
+    expect(await starters()).toEqual([])
+  })
   it("moves an item straight from one person to another, keeping both in its history", async () => {
     const { client: owner } = await workspace()
     const a = await join(owner, "member", "Ann")

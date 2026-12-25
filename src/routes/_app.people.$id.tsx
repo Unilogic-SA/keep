@@ -6,7 +6,7 @@ import {
   EllipsisIcon, FileSignatureIcon, KeyRoundIcon, LogOutIcon, MailIcon, PackageIcon, PackagePlusIcon, PencilIcon, PlusIcon, Trash2Icon, Undo2Icon, UserCheckIcon, UserMinusIcon,
 } from "lucide-react"
 import type { ReactNode } from "react"
-import { confirm } from "@/components/dialogs"
+import { confirm, openDialog } from "@/components/dialogs"
 import { EmptyState } from "@/components/empty-state"
 import { Count } from "@/components/filters"
 import { Page } from "@/components/page"
@@ -17,9 +17,10 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { openAssignTo, openReturn } from "@/features/custody"
+import { EquipmentForm } from "@/features/equipment-form"
 import { HoldingRows } from "@/features/holding"
 import { openPerson, sendInvite, sendReset } from "@/features/person-form"
-import { formatDate, formatRange, money, timeAgo } from "@/lib/format"
+import { formatDate, formatRange, timeAgo } from "@/lib/format"
 import { BookingStatusBadge, RequestStatusBadge, SubscriptionStatusBadge } from "@/lib/meta"
 import { personQuery, useAct, useSession } from "@/lib/queries"
 import { strings } from "@/lib/search"
@@ -35,16 +36,15 @@ function Person() {
   const { id } = Route.useParams()
   const { tab = "assets" } = Route.useSearch()
   const { data: p } = useSuspenseQuery(personQuery(id))
-  const { org, member } = useSession()
+  const { member, can } = useSession()
   const navigate = useNavigate({ from: Route.fullPath })
   const kept = p.equipment.filter((e) => !e.dueOn)
-  const keptCents = kept.reduce((sum, e) => sum + (e.priceCents ?? 0), 0)
   const lent = p.equipment.filter((e) => e.dueOn)
   const first = p.name.split(" ")[0]!
   const self = p.id === member.id
   const back = p.history.filter((h) => h.returnedAt)
   const tabs = [
-    { value: "assets", label: "Assets", count: p.equipment.length }, { value: "history", label: "History", count: 0 }, { value: "requests", label: "Requests", count: p.requests.length },
+    { value: "assets", label: "Assets", count: p.equipment.length }, { value: "history", label: "History", count: 0 }, ...(p.requests.length ? [{ value: "requests", label: "Requests", count: p.requests.length }] : []),
     ...(p.bookings.length ? [{ value: "bookings", label: "Bookings", count: p.bookings.length }] : []), ...(p.subscriptions.length ? [{ value: "software", label: "Software", count: p.subscriptions.length }] : []),
   ]
   return (
@@ -58,7 +58,7 @@ function Person() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {p.active && <Button onClick={() => openAssignTo(p)}><PackagePlusIcon data-icon="inline-start" />Assign assets</Button>}
+          {p.active && can("equipment.manage") && <Button onClick={() => openAssignTo(p)}><PackagePlusIcon data-icon="inline-start" />Assign assets</Button>}
           <PersonMenu p={p} />
         </div>
       </div>
@@ -70,12 +70,12 @@ function Person() {
           <TabsContent value="assets" className="flex flex-col gap-4">
             {!p.equipment.length ? (
               <Section title="Assets">
-                <EmptyState className="py-10" icon={<PackageIcon />} title={p.active ? `Nothing's with ${self ? "you" : first} yet` : `Nothing's left with ${first}`} action={p.active && <Button variant="outline" onClick={() => openAssignTo(p)}><PlusIcon data-icon="inline-start" />Assign assets</Button>}>
+                <EmptyState className="py-10" icon={<PackageIcon />} title={p.active ? `Nothing's with ${self ? "you" : first} yet` : `Nothing's left with ${first}`} action={p.active && can("equipment.manage") && <><Button onClick={() => openAssignTo(p)}><PackagePlusIcon data-icon="inline-start" />Assign from what we have</Button><Button variant="outline" onClick={() => openDialog((close) => <EquipmentForm holderId={p.id} close={close} />)}><PlusIcon data-icon="inline-start" />Add something new</Button></>}>
                   {p.active && "Their laptop, phone, screen, keys: whatever they use every day."}
                 </EmptyState>
               </Section>
             ) : <>
-              {kept.length > 0 && <Section flush title={self ? "Yours to keep" : "Theirs to keep"} count={kept.length} description={keptCents > 0 && `Bought for ${money(keptCents, org.currency, "round")}`}><HoldingRows items={kept} from={self ? undefined : first} /></Section>}
+              {kept.length > 0 && <Section flush title={self ? "Yours to keep" : "Theirs to keep"} count={kept.length} ><HoldingRows items={kept} from={self ? undefined : first} /></Section>}
               {lent.length > 0 && <Section flush title="On loan" count={lent.length} description="These have a return date"><HoldingRows items={lent} from={self ? undefined : first} /></Section>}
             </>}
           </TabsContent>

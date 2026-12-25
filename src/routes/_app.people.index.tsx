@@ -64,7 +64,7 @@ function People() {
         {p.overdue > 0 && <Badge variant="destructive"><ClockIcon />{p.overdue} overdue</Badge>}
       </div>
     ) : <span className="text-muted-foreground">None</span> },
-    { id: "value", header: "Value", align: "right", descFirst: true, sort: (p) => p.valueCents, cell: (p) => p.valueCents > 0 && money(p.valueCents, org.currency, "round") },
+    { id: "value", header: "Value", align: "right", hidden: true, descFirst: true, sort: (p) => p.valueCents, cell: (p) => p.valueCents > 0 && money(p.valueCents, org.currency, "round") },
     { id: "seats", header: "Software", align: "right", descFirst: true, sort: (p) => p.seats, cell: (p) => p.seats || null, hidden: !can("subscriptions.manage"), className: "max-xl:hidden" },
     { id: "role", header: "Role", sort: (p) => ROLE_META[p.role].label, cell: (p) => ROLE_META[p.role].label, hidden: true },
     { id: "access", header: "Sign-in", sort: (p) => ACCESS[p.access], cell: (p) => <span className="text-muted-foreground">{ACCESS[p.access]}</span>, hidden: true },

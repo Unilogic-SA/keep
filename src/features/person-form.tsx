@@ -45,9 +45,10 @@ export async function sendReset(person: { id: string; name: string }) {
   }
 }
 
-function PersonDialog({ person, close }: { person?: PersonRow; close: () => void }) {
+function PersonDialog({ person, close, onAdded }: { person?: PersonRow; close: () => void; onAdded?: (p: { id: string; name: string }) => void }) {
   const { member, today } = useSession()
-  const [invite, setInvite] = useState(!person)
+  // Most people never sign in. They're recorded so their things can be.
+  const [invite, setInvite] = useState(false)
   const form = useForm(personSchema, { name: person?.name ?? "", email: person?.email ?? "", phone: person?.phone ?? "", startedOn: person?.startedOn ?? null, title: person?.title ?? "", team: person?.team ?? "", role: person?.role ?? ("member" as Role), active: person?.active ?? true }, async (data) => {
     if (person) {
       await act({ method: "PATCH", path: `/people/${person.id}`, body: data }, "Changes saved")
@@ -56,27 +57,32 @@ function PersonDialog({ person, close }: { person?: PersonRow; close: () => void
     const { id } = await act<{ id: string }>({ method: "POST", path: "/people", body: data })
     close()
     if (data.email && invite) await sendInvite({ id, name: data.name })
-    else toast.success(`${data.name} added`)
+    else if (!onAdded) toast.success(`${data.name} added`)
+    onAdded?.({ id, name: data.name })
   })
   const { values: v, errors: e, set, text } = form
   const locked = person?.access === "active"
   return (
-    <DialogContent title={person ? `Edit ${person.name}` : "Add a person"} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
-      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="person-form" busy={form.busy}>{person ? "Save changes" : v.email && invite ? "Add and invite" : "Add person"}</BusyButton></>}>
+    <DialogContent title={person ? `Edit ${person.name}` : onAdded ? "New starter" : "Add a person"} description={onAdded ? "First their details, then what they're getting." : undefined} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="person-form" busy={form.busy}>{person ? "Save changes" : onAdded ? "Add and choose their kit" : v.email && invite ? "Add and invite" : "Add person"}</BusyButton></>}>
       <form id="person-form" onSubmit={form.submit} noValidate className="grid gap-5 sm:grid-cols-2">
         <Field label="Name" error={e.name} className="sm:col-span-2"><Input autoFocus {...text("name")} /></Field>
         <Field label="Job title" optional error={e.title}><Input placeholder="Senior designer" {...text("title")} /></Field>
         <Field label="Team" optional error={e.team}><Input placeholder="Creative" {...text("team")} /></Field>
-        <Field label="Email" optional={!locked} error={e.email} className="sm:col-span-2" hint={locked ? "They sign in with this, so it can't be changed here." : "Only needed if they'll sign in. You can assign assets to anyone."}><Input type="email" disabled={locked} {...text("email")} /></Field>
+        <Field label="Email" optional={!locked} error={e.email} className="sm:col-span-2" hint={locked ? "They sign in with this, so it can't be changed here." : "Only needed if they'll sign in."}><Input type="email" disabled={locked} {...text("email")} /></Field>
         <Field label="Phone" optional error={e.phone}><Input type="tel" {...text("phone")} /></Field>
         <Field label="Started on" optional error={e.startedOn}><DatePicker longRange today={today} value={v.startedOn} onChange={(startedOn) => set({ startedOn })} /></Field>
-        <Field label="Role" className="sm:col-span-2" hint={ROLE_META[v.role].description} error={e.role}>
-          <Picker value={v.role} onChange={(r) => r && set({ role: r as Role })} options={ROLES.map((r) => ({ value: r, label: ROLE_META[r].label, disabled: !canManageRole(member.role, r) && r !== person?.role }))} />
-        </Field>
-        {!person && v.email && <CheckRow className="sm:col-span-2" label="Invite them to sign in" checked={invite} onChange={setInvite} />}
+        {!person && v.email && <CheckRow className="sm:col-span-2" label="Let them sign in to Keep" hint="For leadership and whoever looks after the assets." checked={invite} onChange={setInvite} />}
+        {/* A role only means something once somebody can sign in. */}
+        {(invite || (person && (person.access !== "none" || person.role !== "member"))) && (
+          <Field label="Role" className="sm:col-span-2" hint={ROLE_META[v.role].description} error={e.role}>
+            <Picker value={v.role} onChange={(r) => r && set({ role: r as Role })} options={ROLES.map((r) => ({ value: r, label: ROLE_META[r].label, disabled: !canManageRole(member.role, r) && r !== person?.role }))} />
+          </Field>
+        )}
         {form.error && <div className="sm:col-span-2"><FormError>{form.error}</FormError></div>}
       </form>
     </DialogContent>
   )
 }
 export const openPerson = (person?: PersonRow) => openDialog((close) => <PersonDialog person={person} close={close} />)
+export const openStarter = (onAdded: (p: { id: string; name: string }) => void) => openDialog((close) => <PersonDialog close={close} onAdded={onAdded} />)

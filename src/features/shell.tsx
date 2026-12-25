@@ -1,7 +1,7 @@
 import { parseScan, ROLE_META } from "@shared/domain"
-import { Link, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router"
+import { Link, type LinkProps, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router"
 import { cn } from "cn"
-import { CheckIcon, ChevronsUpDownIcon, HouseIcon, InboxIcon, LogOutIcon, PackageIcon, PaletteIcon, PlusIcon, ScanLineIcon, SearchIcon, UserIcon, UsersRoundIcon, CalendarRangeIcon } from "lucide-react"
+import { CheckIcon, ChevronRightIcon, ChevronsUpDownIcon, HouseIcon, InboxIcon, LogOutIcon, PackageIcon, PaletteIcon, PlusIcon, ScanLineIcon, SearchIcon, UserIcon, UsersRoundIcon, CalendarRangeIcon } from "lucide-react"
 import { useEffect, useLayoutEffect, useState } from "react"
 import { closeAllDialogs } from "@/components/dialogs"
 import { usePlace } from "@/components/page"
@@ -14,14 +14,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton,
-  SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton,
+  SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar"
 import { api } from "@/lib/api"
 import { applyBrand, orgBrand } from "@/lib/brand"
 import { useSession } from "@/lib/queries"
 import { isEditable, store } from "@/lib/utils"
-import { NAV, type NavItem, SETTINGS } from "./nav"
+import { NAV, type NavItem, type NavSection, SETTINGS } from "./nav"
 import { Notifications } from "./notifications"
 import { openPalette, Palette } from "./palette"
 import { enter } from "./session"
@@ -98,40 +98,102 @@ function PersonMenu() {
   )
 }
 
-function NavLinks({ items }: { items: NavItem[] }) {
+/** Which entry the address belongs to. A view of a page wins over the page itself. */
+function useActive() {
+  const at = useRouterState({ select: (s) => `${s.location.pathname}|${(s.location.search as { view?: string }).view ?? ""}` })
+  const [path = "", view] = at.split("|")
+  return (item: NavItem, siblings: NavItem[] = []) => {
+    if (item.to === "/") return path === "/"
+    if (path !== item.to && !path.startsWith(`${item.to}/`)) return false
+    if (item.view) return path === item.to && view === item.view
+    return !siblings.some((o) => o.view && o.to === item.to && path === item.to && view === o.view)
+  }
+}
+
+const linkTo = (item: NavItem) => ({ to: item.to, search: item.view ? { view: item.view } : {} }) as LinkProps
+
+function RequestCount() {
   const { me } = useSession()
-  const path = useRouterState({ select: (s) => s.location.pathname })
+  if (!me.openRequests) return null
+  return <span aria-label={`${me.openRequests} open`} className="ml-auto text-xs text-muted-foreground tabular-nums">{me.openRequests}</span>
+}
+
+function NavEntry({ item }: { item: NavSection }) {
+  const { state, isMobile } = useSidebar()
+  const { me } = useSession()
+  const active = useActive()
+  const children = item.items
+  const here = children ? children.some((c) => active(c, children)) : active(item)
+  const [wanted, setWanted] = useState<boolean | null>(() => store.get(`nav.${item.label}`, null))
+  const open = here || (wanted ?? item.label === "Assets")
+  const waiting = children?.some((c) => c.to === "/requests")
+
+  if (!children) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton asChild isActive={here} tooltip={item.label} className="pointer-coarse:h-10">
+          <Link {...linkTo(item)} aria-current={here ? "page" : undefined}><item.icon /><span>{item.label}</span></Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    )
+  }
+  // With the sidebar folded to icons there's no room underneath, so the pages open beside it.
+  if (state === "collapsed" && !isMobile) {
+    return (
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><SidebarMenuButton isActive={here} aria-label={item.label}><item.icon /><span>{item.label}</span></SidebarMenuButton></DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-48">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{item.label}</DropdownMenuLabel>
+              {children.map((c) => <DropdownMenuItem key={c.label} asChild><Link {...linkTo(c)}><c.icon />{c.label}</Link></DropdownMenuItem>)}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    )
+  }
+  const toggle = () => { store.set(`nav.${item.label}`, !open); setWanted(!open) }
   return (
-    <SidebarMenu>
-      {items.map((item) => {
-        const active = item.to === "/" ? path === "/" : path === item.to || path.startsWith(`${item.to}/`)
-        return (
-          <SidebarMenuItem key={item.to}>
-            <SidebarMenuButton asChild isActive={active} tooltip={item.label} className="pointer-coarse:h-10">
-              <Link to={item.to} aria-current={active ? "page" : undefined}><item.icon /><span>{item.label}</span></Link>
-            </SidebarMenuButton>
-            {item.to === "/requests" && me.openRequests > 0 && <SidebarMenuBadge aria-label={`${me.openRequests} open`} className="top-1/2! -translate-y-1/2 text-muted-foreground">{me.openRequests}</SidebarMenuBadge>}
-          </SidebarMenuItem>
-        )
-      })}
-    </SidebarMenu>
+    <SidebarMenuItem>
+      <SidebarMenuButton onClick={toggle} aria-expanded={open} className="pointer-coarse:h-10">
+        <item.icon /><span>{item.label}</span>
+        {!open && waiting && <RequestCount />}
+        <ChevronRightIcon className={cn("text-muted-foreground transition-transform", (open || !waiting || !me.openRequests) && "ml-auto", open && "rotate-90")} />
+      </SidebarMenuButton>
+      {open && (
+        <SidebarMenuSub className="mr-0 pr-0">
+          {children.map((c) => {
+            const on = active(c, children)
+            return (
+              <SidebarMenuSubItem key={c.label}>
+                <SidebarMenuSubButton asChild isActive={on} className="h-8 pointer-coarse:h-10">
+                  <Link {...linkTo(c)} aria-current={on ? "page" : undefined}><span>{c.label}</span>{c.to === "/requests" && <RequestCount />}</Link>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            )
+          })}
+        </SidebarMenuSub>
+      )}
+    </SidebarMenuItem>
   )
 }
 
 function AppSidebar() {
   const { can } = useSession()
-  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.needs || can(i.needs)) })).filter((g) => g.items.length)
+  const allowed = (i: NavItem) => !i.needs || can(i.needs)
+  // A heading with one page left under it is just that page.
+  const sections = NAV.flatMap((s): NavSection[] => {
+    if (!s.items) return allowed(s) ? [s] : []
+    const items = s.items.filter(allowed)
+    return items.length > 1 ? [{ ...s, items }] : items
+  })
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader><WorkspaceMenu /></SidebarHeader>
       <SidebarContent className="gap-0" role="navigation" aria-label="Main">
-        {groups.map((group) => (
-          <SidebarGroup key={group.label ?? "main"} className="py-1.5">
-            {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
-            <SidebarGroupContent><NavLinks items={group.items} /></SidebarGroupContent>
-          </SidebarGroup>
-        ))}
-        <SidebarGroup className="mt-auto"><SidebarGroupContent><NavLinks items={[SETTINGS]} /></SidebarGroupContent></SidebarGroup>
+        <SidebarGroup><SidebarGroupContent><SidebarMenu>{sections.map((s) => <NavEntry key={s.label} item={s} />)}</SidebarMenu></SidebarGroupContent></SidebarGroup>
+        <SidebarGroup className="mt-auto"><SidebarGroupContent><SidebarMenu><NavEntry item={SETTINGS} /></SidebarMenu></SidebarGroupContent></SidebarGroup>
       </SidebarContent>
       <SidebarFooter><PersonMenu /></SidebarFooter>
       <SidebarRail />

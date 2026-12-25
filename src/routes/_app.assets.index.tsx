@@ -60,7 +60,7 @@ function Assets() {
     { value: "out", label: "Assigned", test: (e: EquipmentRow) => e.status === "out" && !e.dueOn, always: true },
     { value: "loan", label: "On loan", test: (e: EquipmentRow) => e.dueOn !== null },
     { value: "overdue", label: "Overdue", test: (e: EquipmentRow) => e.dueOn !== null && e.dueOn < today },
-    { value: "available", label: "Available", test: (e: EquipmentRow) => e.status === "available", always: true },
+    { value: "available", label: "In stock", test: (e: EquipmentRow) => e.status === "available", always: true },
     { value: "repair", label: "In repair", test: (e: EquipmentRow) => e.status === "repair" },
     { value: "lost", label: "Lost", test: (e: EquipmentRow) => e.status === "lost" },
     { value: "retired", label: "Retired", test: (e: EquipmentRow) => e.status === "retired" },
@@ -85,7 +85,7 @@ function Assets() {
         <div className="max-w-64 min-w-0"><Link to="/assets/$id" params={{ id: e.id }} className="block truncate font-medium hover:underline">{e.name}</Link><p className="truncate text-muted-foreground">{[e.brand, e.model].filter(Boolean).join(" ")}</p></div>
       </div>
     ) },
-    { id: "holder", header: "With", sort: (e) => people.get(e.holderId ?? "")?.name, cell: (e) => { const p = people.get(e.holderId ?? ""); return p && (can("people.view") ? <Link to="/people/$id" params={{ id: p.id }} className="hover:underline"><PersonName name={p.name} /></Link> : <PersonName name={p.name} />) } },
+    { id: "holder", header: "With", sort: (e) => people.get(e.holderId ?? "")?.name, cell: (e) => { const p = people.get(e.holderId ?? ""); if (manage && e.status === "available" && e.condition !== "broken") return <Button variant="outline" size="xs" aria-label={`Assign ${e.name}`} onClick={() => openAssign([e])}><UserPlusIcon data-icon="inline-start" />Assign</Button>; return p && (can("people.view") ? <Link to="/people/$id" params={{ id: p.id }} className="hover:underline"><PersonName name={p.name} /></Link> : <PersonName name={p.name} />) } },
     { id: "status", header: "Status", sort: (e) => `${e.status}${e.dueOn ?? "~"}`, cell: (e) => <span className="flex items-center gap-2"><AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} />{e.dueOn && <span className="text-muted-foreground max-xl:hidden">{e.dueOn < today ? "since" : "until"} {formatDate(e.dueOn)}</span>}</span> },
     { id: "tag", header: "Tag", label: "Asset tag", sort: (e) => e.assetTag, cell: (e) => <AssetTag>{e.assetTag}</AssetTag>, className: "max-lg:hidden" },
     { id: "category", header: "Category", sort: (e) => category.get(e.categoryId ?? "")?.name, cell: (e) => category.get(e.categoryId ?? "")?.name, className: "max-lg:hidden" },

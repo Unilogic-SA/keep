@@ -20,8 +20,10 @@ import { plural } from "@/lib/utils"
 import { PhotoDrop } from "./files"
 import { categoryOptions, createCategory, createLocation, createPerson, enumOptions, locationOptions, memberOptions } from "./options"
 
-export function EquipmentForm({ item, copyOf, claim, close, onDone }: {
+export function EquipmentForm({ item, copyOf, claim, holderId: forPerson, close, onDone }: {
   item?: EquipmentDetail; copyOf?: EquipmentDetail; close: () => void
+  /** Who a new one is for, when it was bought for somebody. */
+  holderId?: string
   /** A blank label that should end up on the new item. */
   claim?: string; onDone?: (id: string) => void
 }) {
@@ -36,7 +38,7 @@ export function EquipmentForm({ item, copyOf, claim, close, onDone }: {
     categoryId: from?.categoryId ?? null, locationId: from?.locationId ?? null, condition: item?.condition ?? "good",
     purchasedOn: from?.purchasedOn ?? null, priceCents: from?.priceCents ?? null, vendor: from?.vendor ?? "", receiptUrl: item?.receiptUrl ?? "",
     warrantyUntil: from?.warrantyUntil ?? null, serviceIntervalMonths: from?.serviceIntervalMonths ?? null, nextServiceOn: item?.nextServiceOn ?? null,
-    notes: from?.notes ?? "", holderId: null as string | null, quantity: 1 as number,
+    notes: from?.notes ?? "", holderId: (forPerson ?? null) as string | null, quantity: 1 as number,
   }, async ({ quantity, holderId, ...data }: z.output<typeof equipmentCreateSchema>) => {
     if (item) {
       await act({ method: "PATCH", path: `/equipment/${item.id}`, body: data }, "Changes saved")
@@ -56,8 +58,10 @@ export function EquipmentForm({ item, copyOf, claim, close, onDone }: {
     if (ids.length > 1) {
       toast.success(`${plural(ids.length, "asset")} added`, { action: { label: "Print labels", onClick: () => navigate({ to: "/labels", search: { ids: ids.join(",") } }) } })
     } else {
-      toast.success(`${data.name} added`, { action: { label: "Print label", onClick: () => navigate({ to: "/labels", search: { ids: ids[0]! } }) } })
-      void navigate({ to: "/assets/$id", params: { id: ids[0]! } })
+      const who = holderId ? catalog.member.get(holderId)?.name : undefined
+      toast.success(who ? `${data.name} added and given to ${who}` : `${data.name} added`, { action: { label: "Print label", onClick: () => navigate({ to: "/labels", search: { ids: ids[0]! } }) } })
+      // Added for someone, you were in the middle of kitting them out: stay where you are.
+      if (!forPerson) void navigate({ to: "/assets/$id", params: { id: ids[0]! } })
     }
   })
   const { values: v, errors: e, set, text } = form

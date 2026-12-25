@@ -33,7 +33,8 @@ export function TypePicker({ value, onChange, types }: { value: RequestType; onC
 }
 
 function RequestDialog({ close, equipmentId = null, type = "issue" }: { close: () => void; equipmentId?: string | null; type?: RequestType }) {
-  const { today } = useSession()
+  const { today, can } = useSession()
+  const manage = can("requests.manage")
   const { category } = useCatalog()
   const { data: equipment = [] } = useEquipment()
   const navigate = useNavigate()
@@ -47,12 +48,12 @@ function RequestDialog({ close, equipmentId = null, type = "issue" }: { close: (
       toast.error("Your request was sent, but a photo didn't upload. You can add it from the request.")
     }
     close()
-    toast.success(`Request #${number} sent`, { action: { label: "Open", onClick: () => navigate({ to: "/requests/$id", params: { id } }) } })
+    toast.success(`Request #${number} ${manage ? "logged" : "sent"}`, { action: { label: "Open", onClick: () => navigate({ to: "/requests/$id", params: { id } }) } })
   })
   const { values: v, errors: e, set, text } = form
   return (
-    <DialogContent title="New request" onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
-      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="request-form" busy={form.busy}>Send request</BusyButton></>}>
+    <DialogContent title={manage ? "Log a request" : "New request"} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
+      footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="request-form" busy={form.busy}>{manage ? "Log it" : "Send request"}</BusyButton></>}>
       <form id="request-form" onSubmit={form.submit} noValidate className="grid gap-4">
         <TypePicker value={v.type} onChange={(t) => set({ type: t })} types={["issue", "service", "borrow", "return", "purchase", "other"]} />
         {v.type !== "purchase" && (

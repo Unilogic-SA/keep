@@ -114,7 +114,7 @@ export type NotificationInfo = {
 }
 
 export type AttentionItem = {
-  kind: "overdue" | "renewal" | "warranty" | "service" | "request" | "trial"
+  kind: "overdue" | "starter" | "renewal" | "warranty" | "service" | "request" | "trial"
   id: string; title: string; detail: string; date: string | null; link: string
 }
 export type Holder = { id: string; name: string; title: string | null; team: string | null; holding: number; overdue: number; valueCents: number; preview: string[] }

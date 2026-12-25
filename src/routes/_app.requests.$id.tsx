@@ -3,13 +3,12 @@ import { commentSchema } from "@shared/schemas"
 import type { ActivityEntry, RequestComment } from "@shared/types"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { cn } from "cn"
-import { CheckIcon, EllipsisIcon, ImagePlusIcon, Link2Icon, LockIcon, QrCodeIcon, Trash2Icon, Undo2Icon, WrenchIcon } from "lucide-react"
+import { CheckIcon, EllipsisIcon, ImagePlusIcon, Link2Icon, QrCodeIcon, Trash2Icon, Undo2Icon, WrenchIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { toast } from "sonner"
 import { BusyButton } from "@/components/busy-button"
 import { confirm } from "@/components/dialogs"
-import { Choice, Field, FormError } from "@/components/form"
+import { Field, FormError } from "@/components/form"
 import { Page } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
 import { Picker } from "@/components/picker"
@@ -45,6 +44,7 @@ function RequestPage() {
   const { run, busy } = useAct()
   const manage = can("requests.manage")
   const type = REQUEST_TYPE[r.type]
+  const handlers = activeMembers.filter((m) => m.hasAccount && roleCan(m.role, "requests.manage"))
   const closed = r.closedAt !== null
   const photos = r.files.filter((f) => f.role === "photo")
   const patch = (body: object, done?: string) => run({ method: "PATCH", path: `/requests/${id}`, body }, done)
@@ -53,7 +53,7 @@ function RequestPage() {
   const first = r.requesterName.split(" ")[0]!
 
   const remove = async () => {
-    if (await confirm({ title: `Delete request #${r.number}?`, body: "The conversation and photos go too. This can't be undone.", action: "Delete", danger: true }) && await run({ method: "POST", path: "/requests/delete", body: { ids: [id] } }, "Request deleted")) void navigate({ to: "/requests" })
+    if (await confirm({ title: `Delete request #${r.number}?`, body: "Its notes and photos go too. This can't be undone.", action: "Delete", danger: true }) && await run({ method: "POST", path: "/requests/delete", body: { ids: [id] } }, "Request deleted")) void navigate({ to: "/requests" })
   }
   const quick = manage && !closed && r.equipment && (
     r.type === "borrow" && r.requesterId && (r.equipment.status === "available" || later) ? <BusyButton busy={busy} onClick={() => fulfil(later ? "Booked" : `${r.equipment!.name} is with ${r.requesterName}`)}>{later ? `Book it for ${first}` : `Lend it to ${first}`}</BusyButton>
@@ -92,7 +92,7 @@ function RequestPage() {
             </div>
           </CardContent>
           <Thread comments={r.comments} activity={r.activity} />
-          <Reply id={id} closed={closed} />
+          {manage && <Note id={id} />}
         </Card>
 
         <div className="flex flex-col gap-4">
@@ -101,7 +101,7 @@ function RequestPage() {
               {manage ? <>
                 <Field label="Status"><Picker value={r.status} onChange={(v) => v && v !== r.status && patch({ status: v })} options={enumOptions(REQUEST_STATUS)} /></Field>
                 <Field label="Priority"><Picker value={r.priority} onChange={(v) => v && v !== r.priority && patch({ priority: v })} options={(Object.keys(PRIORITY) as (keyof typeof PRIORITY)[]).map((p) => ({ value: p, label: PRIORITY[p].label, icon: <PriorityIcon priority={p} /> }))} /></Field>
-                <Field label="Assigned to"><Picker clearable value={r.assigneeId} onChange={(v) => patch({ assigneeId: v })} placeholder="Nobody yet" options={memberOptions(activeMembers.filter((m) => m.hasAccount && roleCan(m.role, "requests.manage")))} /></Field>
+                {handlers.length > 1 && <Field label="Assigned to"><Picker clearable value={r.assigneeId} onChange={(v) => patch({ assigneeId: v })} placeholder="Nobody yet" options={memberOptions(handlers)} /></Field>}
               </> : <Facts items={[["Handled by", people.get(r.assigneeId ?? "")?.name ?? "Nobody yet"]]} />}
               {(r.neededFrom || (manage && r.requesterEmail)) && <Facts items={[
                 [r.type === "borrow" ? "Wanted" : "Needed by", r.neededFrom && (r.neededTo ? formatRange(r.neededFrom, r.neededTo) : formatDate(r.neededFrom))], ["Email", manage && r.requesterEmail && <a className="hover:underline" href={`mailto:${r.requesterEmail}`}>{r.requesterEmail}</a>],
@@ -130,35 +130,28 @@ function Thread({ comments, activity }: { comments: RequestComment[]; activity: 
     <ol className="flex flex-col gap-5 border-t px-(--card-spacing) pt-6">
       {all.map((x) => "comment" in x ? (
         <li key={x.id} className="flex gap-3"><PersonAvatar name={x.comment.authorName} />
-          <div className={cn("min-w-0 flex-1", x.comment.internal && "rounded-lg bg-warning/10 px-3 py-2")}><p className="flex flex-wrap items-center gap-x-2"><span className="font-medium">{x.comment.authorName}</span><time title={formatDateTime(x.at)} className="text-muted-foreground">{timeAgo(x.at)}</time>{x.comment.internal && <span className="inline-flex items-center gap-1 text-muted-foreground"><LockIcon className="size-3" />Private note</span>}</p><p className="mt-1 break-words whitespace-pre-wrap">{x.comment.body}</p></div>
+          <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-x-2"><span className="font-medium">{x.comment.authorName}</span><time title={formatDateTime(x.at)} className="text-muted-foreground">{timeAgo(x.at)}</time></p><p className="mt-1 break-words whitespace-pre-wrap">{x.comment.body}</p></div>
         </li>
       ) : <li key={x.id} className="pl-11 text-muted-foreground"><span className="font-medium text-foreground">{x.entry.actorName}</span> {describe(x.entry, false)} <time title={formatDateTime(x.at)}>{timeAgo(x.at)}</time></li>)}
     </ol>
   )
 }
 
-function Reply({ id, closed }: { id: string; closed: boolean }) {
-  const { member, can } = useSession()
-  const manage = can("requests.manage")
-  const form = useForm(commentSchema, { body: "", internal: false }, async (data) => {
+/** Jotting down what happened: who was phoned, what the shop said. */
+function Note({ id }: { id: string }) {
+  const form = useForm(commentSchema, { body: "", internal: true }, async (data) => {
     await act({ method: "POST", path: `/requests/${id}/comments`, body: data })
     form.set({ body: "" })
   })
-  const { values: v, set } = form
+  const { values: v } = form
   return (
-    <form onSubmit={form.submit} className="flex gap-3 border-t px-(--card-spacing) pt-6">
-      <PersonAvatar name={member.name} className="max-sm:hidden" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <InputGroup className={cn("has-disabled:bg-transparent has-disabled:opacity-100 dark:has-disabled:bg-input/30", v.internal && "bg-warning/10 has-disabled:bg-warning/10")}>
-          <InputGroupTextarea rows={3} aria-label="Message" aria-invalid={form.errors.body ? true : undefined} placeholder={v.internal ? "Only people who handle requests see this" : closed && !manage ? "Not sorted? Write back to reopen it" : "Write a reply"} {...form.text("body")}
-            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }} />
-          <InputGroupAddon align="block-end">
-            {manage && <Choice label="Who sees it" value={v.internal ? "note" : "reply"} onChange={(x) => set({ internal: x === "note" })} options={[{ value: "reply", label: "Reply" }, { value: "note", label: "Private note", icon: <LockIcon /> }]} />}
-            <BusyButton type="submit" size="sm" className="ml-auto" busy={form.busy} disabled={!v.body.trim()}>{v.internal ? "Add note" : "Send"}</BusyButton>
-          </InputGroupAddon>
-        </InputGroup>
-        <FormError>{form.error}</FormError>
-      </div>
+    <form onSubmit={form.submit} className="flex flex-col gap-2 border-t px-(--card-spacing) pt-6">
+      <InputGroup className="has-disabled:bg-transparent has-disabled:opacity-100 dark:has-disabled:bg-input/30">
+        <InputGroupTextarea rows={2} aria-label="Note" aria-invalid={form.errors.body ? true : undefined} placeholder="Add a note: what was done, who you spoke to" {...form.text("body")}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }} />
+        <InputGroupAddon align="block-end"><BusyButton type="submit" size="sm" className="ml-auto" busy={form.busy} disabled={!v.body.trim()}>Add note</BusyButton></InputGroupAddon>
+      </InputGroup>
+      <FormError>{form.error}</FormError>
     </form>
   )
 }

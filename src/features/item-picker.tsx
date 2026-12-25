@@ -3,12 +3,14 @@ import { cn } from "cn"
 import { PlusIcon, SearchIcon, XIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 import { AssetTag } from "@/components/brand"
+import { Count } from "@/components/filters"
 import { Thumb } from "@/components/thumb"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FieldError } from "@/components/ui/field"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AssetStatusBadge } from "@/lib/meta"
 import { useCatalog, useEquipment } from "@/lib/queries"
 
@@ -19,8 +21,10 @@ export const matches = (e: EquipmentRow, words: string[], extra = "") => {
 export const toWords = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean)
 
 /** Choose assets: search on top, what's chosen as chips, kits as one tap. */
-export function ItemPicker({ value, onChange, only, blocked, hint, single, error }: {
+export function ItemPicker({ value, onChange, only, blocked, hint, single, split, error }: {
   value: string[]; onChange: (ids: string[]) => void; only?: (e: EquipmentRow) => boolean
+  /** Offer what's in stock apart from what someone already has. */
+  split?: boolean
   /** Items that can't be chosen, and why. */
   blocked?: Map<string, string>
   /** Worth knowing before choosing it. */
@@ -29,8 +33,16 @@ export function ItemPicker({ value, onChange, only, blocked, hint, single, error
   const { data = [], isPending } = useEquipment()
   const { category, kits } = useCatalog()
   const [query, setQuery] = useState("")
+  const [from, setFrom] = useState<"all" | "stock" | "people">("all")
   const pool = useMemo(() => (only ? data.filter((e) => only(e) || value.includes(e.id)) : data), [data, only, value])
-  const found = useMemo(() => { const words = toWords(query); const list = pool.filter((e) => matches(e, words, category.get(e.categoryId ?? "")?.name)); return [...list.filter((e) => !e.holderId), ...list.filter((e) => e.holderId)] }, [pool, query, category])
+  const stock = useMemo(() => pool.filter((e) => !e.holderId).length, [pool])
+  const both = split && stock > 0 && stock < pool.length
+  const found = useMemo(() => {
+    const words = toWords(query)
+    const list = pool.filter((e) => matches(e, words, category.get(e.categoryId ?? "")?.name))
+    const free = list.filter((e) => !e.holderId), held = list.filter((e) => e.holderId)
+    return both && from === "stock" ? free : both && from === "people" ? held : [...free, ...held]
+  }, [pool, query, category, both, from])
   const chosen = value.map((id) => data.find((e) => e.id === id)).filter((e): e is EquipmentRow => Boolean(e))
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : single ? [id] : [...value, id])
   const kitItems = (kitId: string) => pool.filter((e) => e.kitId === kitId && !blocked?.has(e.id))
@@ -48,6 +60,13 @@ export function ItemPicker({ value, onChange, only, blocked, hint, single, error
             </li>
           ))}
         </ul>
+      )}
+      {both && (
+        <Tabs value={from} onValueChange={(v) => setFrom(v as typeof from)}>
+          <TabsList aria-label="Where from" className="w-full">
+            {([["all", "Everything", pool.length], ["stock", "In stock", stock], ["people", "With someone", pool.length - stock]] as const).map(([v, label, n]) => <TabsTrigger aria-controls={undefined} key={v} value={v} className="flex-1">{label}<Count n={n} /></TabsTrigger>)}
+          </TabsList>
+        </Tabs>
       )}
       <InputGroup>
         <InputGroupInput type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find an asset" aria-label="Find an asset" aria-invalid={error ? true : undefined}

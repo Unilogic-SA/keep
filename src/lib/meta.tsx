@@ -12,7 +12,7 @@ type Tone = "good" | "info" | "warn" | "danger" | "neutral"
 type Meta = { label: string; icon: LucideIcon; tone: Tone }
 
 export const EQUIPMENT_STATUS: Record<EquipmentStatus, Meta> = {
-  available: { label: "Available", icon: CheckIcon, tone: "good" },
+  available: { label: "In stock", icon: CheckIcon, tone: "good" },
   out: { label: "Assigned", icon: UserCheckIcon, tone: "info" },
   repair: { label: "In repair", icon: WrenchIcon, tone: "warn" },
   lost: { label: "Lost", icon: SearchXIcon, tone: "danger" },

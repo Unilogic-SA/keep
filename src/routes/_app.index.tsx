@@ -1,10 +1,11 @@
-import type { AttentionItem, BookingInfo, Dashboard } from "@shared/types"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { daysBetween } from "@shared/domain"
+import type { AttentionItem, BookingInfo, Dashboard, EquipmentRow } from "@shared/types"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router"
 import { cn } from "cn"
 import {
   CalendarClockIcon, CalendarPlusIcon, ChevronRightIcon, CircleCheckIcon, ClockIcon, CreditCardIcon, InboxIcon, type LucideIcon, MessageSquarePlusIcon, PackageIcon, PackagePlusIcon, PaletteIcon, PlusIcon,
-  QrCodeIcon, ScanLineIcon, ShieldAlertIcon, UploadIcon, UserPlusIcon, WrenchIcon, XIcon,
+  QrCodeIcon, ScanLineIcon, SearchIcon, ShieldAlertIcon, SquareArrowOutUpRightIcon, Undo2Icon, UploadIcon, UserPlusIcon, WrenchIcon, XIcon,
 } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { EmptyState } from "@/components/empty-state"
@@ -12,26 +13,25 @@ import { Page } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
 import { Quiet, Row, Rows, RowText, Section, SeeAll } from "@/components/section"
 import { Tip } from "@/components/tip"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { ActivityList } from "@/features/activity"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { openBooking } from "@/features/booking-form"
-import { BarList, SpendChart } from "@/features/charts"
+import { openAssignTo, openHandOut, openReturn, openTakeBack } from "@/features/custody"
 import { HoldingRows } from "@/features/holding"
 import { openImport } from "@/features/import-dialog"
-import { openEquipmentForm } from "@/features/palette"
-import { openPerson } from "@/features/person-form"
+import { openEquipmentForm, openPalette } from "@/features/palette"
+import { openPerson, openStarter } from "@/features/person-form"
+import { openRepair } from "@/features/repair-form"
 import { openRequest } from "@/features/request-form"
+import { isMac } from "@/features/shell"
 import { openSubscription } from "@/features/subscription-form"
-import { formatRange, money } from "@/lib/format"
-import { BookingStatusBadge, RequestStatusBadge } from "@/lib/meta"
-import { dashboardQuery, useCatalog, useSession } from "@/lib/queries"
+import { formatDate, formatRange, relativeDate } from "@/lib/format"
+import { BookingStatusBadge, CategoryIcon, RequestStatusBadge } from "@/lib/meta"
+import { dashboardQuery, equipmentQuery, maintenanceQuery, useCatalog, useSession } from "@/lib/queries"
 import { plural, store } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(dashboardQuery),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(dashboardQuery), context.queryClient.ensureQueryData(equipmentQuery)]),
   component: Home,
 })
 
@@ -40,18 +40,21 @@ const COLUMN = "flex min-w-0 flex-col gap-4"
 
 function Home() {
   const { data } = useSuspenseQuery(dashboardQuery)
-  const { me, can } = useSession()
+  const { me, today, can } = useSession()
   const hour = new Date().getHours()
   const hello = `Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, ${me.user.name.split(" ")[0]}`
   const manage = can("equipment.manage")
   return (
     <Page title="Home" heading={
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">{hello}</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => openRequest()}><MessageSquarePlusIcon data-icon="inline-start" />New request</Button>
-          {manage && <Button onClick={openEquipmentForm}><PlusIcon data-icon="inline-start" />Add an asset</Button>}
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{hello}</h1>
+          <p className="text-muted-foreground">{new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${today}T00:00:00Z`))}</p>
         </div>
+        {/* "Who has the drone?" is the question asked most, so the answer starts here. */}
+        <Button variant="outline" size="lg" onClick={openPalette} className="w-full justify-start pr-2 font-normal text-muted-foreground sm:w-80">
+          <SearchIcon data-icon="inline-start" />Find a person or an asset<KbdGroup className="ml-auto max-sm:hidden"><Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd><Kbd>K</Kbd></KbdGroup>
+        </Button>
       </div>
     }>
       {manage ? <ManagerHome data={data} /> : <MemberHome data={data} />}
@@ -59,121 +62,150 @@ function Home() {
   )
 }
 
-function Stat({ label, value, badge, children, to, search }: { label: string; value: string; badge?: ReactNode; children: ReactNode } & Pick<LinkProps, "to" | "search">) {
+function Action({ icon: Icon, title, children, onClick }: { icon: LucideIcon; title: string; children: ReactNode; onClick: () => void }) {
   return (
-    <Card className="relative gap-3 transition-colors hover:bg-muted/40">
-      <CardHeader>
-        <CardDescription><Link to={to} search={search} className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50">{label}</Link></CardDescription>
-        <CardTitle className="text-2xl font-semibold tracking-tight tabular-nums">{value}</CardTitle>
-        {badge && <CardAction>{badge}</CardAction>}
-      </CardHeader>
-      <CardFooter className="mt-auto border-0 bg-transparent pt-0 text-muted-foreground">{children}</CardFooter>
-    </Card>
+    <button type="button" onClick={onClick} className="group flex min-w-0 items-center gap-3 rounded-xl bg-card p-3 text-left sm:items-start sm:p-4 ring-1 ring-foreground/10 transition-[background-color,box-shadow] outline-none hover:bg-muted/50 hover:ring-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50">
+      <span className="grid size-9 shrink-0 place-content-center rounded-lg bg-muted transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><Icon className="size-4.5" /></span>
+      <span className="min-w-0"><span className="block font-medium max-sm:text-[13px] max-sm:leading-snug">{title}</span><span className="block text-muted-foreground max-sm:hidden">{children}</span></span>
+    </button>
   )
 }
 
 function ManagerHome({ data }: { data: Dashboard }) {
-  const { org, can } = useSession()
-  const { counts, value, spend, mine, people } = data
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
-  const overdue = data.attention.filter((a) => a.kind === "overdue").length
-  const ready = counts.available - data.brokenOnShelf
+  const { can, today } = useSession()
+  const { data: equipment = [] } = useQuery(equipmentQuery)
+  const stock = equipment.filter((e) => e.status === "available" && e.condition !== "broken")
+  const lent = equipment.filter((e) => e.status === "out" && e.dueOn).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!))
+  const held = equipment.filter((e) => e.status === "out").length
+  // Nothing to hand out, take back or fix until there's something on the books.
+  const empty = equipment.length === 0
   return (
     <>
-      <Setup data={data} total={total} />
-      {total > 0 && people && (
-        <div className="grid grid-cols-2 gap-3 @5xl/page:grid-cols-4 sm:gap-4">
-          <Stat label="With people" value={counts.out.toLocaleString()} to="/people" search={{}}>
-            <span className="flex w-full flex-col gap-2"><Progress value={people.total ? (people.equipped / people.total) * 100 : 0} aria-label="People with assets" /><span>{people.equipped} of {plural(people.total, "person", "people")} {people.equipped === 1 ? "has" : "have"} assets</span></span>
-          </Stat>
-          <Stat label="Ready to hand out" value={ready.toLocaleString()} to="/assets" search={{ view: "available" }}>
-            {counts.repair + data.brokenOnShelf > 0 ? `${counts.repair + data.brokenOnShelf} more broken or in repair` : "Everything in stock works"}
-          </Stat>
-          <Stat label="On loan" value={data.lent.toLocaleString()} to="/assets" search={{ view: overdue ? "overdue" : "loan" }} badge={overdue > 0 && <Badge variant="destructive"><ClockIcon />{overdue} overdue</Badge>}>
-            {data.lent ? (overdue ? "Some should be back by now" : "All on time") : "Nothing has to come back"}
-          </Stat>
-          {value && <Stat label="Worth today" value={money(value.bookCents, org.currency, "compact")} to="/assets" search={{}}>Bought for {money(value.purchaseCents, org.currency, "compact")}</Stat>}
-        </div>
+      {empty && <Setup data={data} total={equipment.length} />}
+      {!empty && (
+        <section aria-label="Quick actions" className="grid grid-cols-2 gap-3 @3xl/page:grid-cols-3">
+          <Action icon={SquareArrowOutUpRightIcon} title="Hand something out" onClick={openHandOut}>{stock.length} in stock, ready to go</Action>
+          {can("people.manage") && <Action icon={UserPlusIcon} title="Set up a new starter" onClick={() => openStarter(openAssignTo)}>Add them and give them their kit</Action>}
+          <Action icon={PackagePlusIcon} title="Add something new" onClick={openEquipmentForm}>Just bought it? Record it and hand it over</Action>
+          <Action icon={Undo2Icon} title="Take something back" onClick={openTakeBack}>{plural(held, "asset")} out with people</Action>
+          <Action icon={WrenchIcon} title="Send for repair" onClick={() => openRepair()}>Something broken or due a service</Action>
+          <Action icon={CalendarPlusIcon} title="Book for a shoot" onClick={() => openBooking()}>Reserve gear for a few days</Action>
+        </section>
       )}
-      <div className={COLUMNS}>
-        <div className={COLUMN}>
-          {people && total > 0 && <Holders people={people} />}
-          {spend && spend.active > 0 && (
-            <Section title="Software payments" description={`Next 12 months, ${money(spend.monthlyCents, org.currency, "round")} a month on average`} action={<SeeAll to="/subscriptions" />}>
-              <SpendChart months={spend.months} currency={org.currency} />
-              {spend.unconverted.length > 0 && <p className="mt-3 text-muted-foreground">Leaves out plans in {spend.unconverted.join(", ")}: there's no exchange rate for {spend.unconverted.length === 1 ? "it" : "them"} yet. <Link to="/settings/subscriptions" className="text-foreground underline underline-offset-4">Set a rate</Link></p>}
-            </Section>
-          )}
-          {data.activity.length > 0 && total > 0 && <Section title="Latest activity" action={can("people.view") && <SeeAll to="/activity" />}><ActivityList entries={data.activity.slice(0, 8)} /></Section>}
-        </div>
-        <div className={COLUMN}>
-          {total > 0 && <Attention items={data.attention} />}
-          {mine.equipment.length > 0 && <Section flush title="With you" count={mine.equipment.length}><div className="max-h-96 scrollbar-thin overflow-y-auto"><HoldingRows items={mine.equipment} /></div></Section>}
-          {mine.requests.length > 0 && <MyRequests data={data} />}
-          {total > 0 && (
-            <Section flush title="Bookings" description="Next two weeks" action={<Tip label="New booking"><Button variant="ghost" size="icon-sm" aria-label="New booking" onClick={() => openBooking()}><CalendarPlusIcon /></Button></Tip>}>
+      {!empty && (
+        <div className={COLUMNS}>
+          <div className={COLUMN}>
+            <ToDo items={data.attention} />
+            <ComingBack lent={lent} today={today} />
+          </div>
+          <div className={COLUMN}>
+            <InStock stock={stock} />
+            <Section flush title="Coming up" description="Bookings in the next two weeks" action={<Tip label="New booking"><Button variant="ghost" size="icon-sm" aria-label="New booking" onClick={() => openBooking()}><CalendarPlusIcon /></Button></Tip>}>
               <Bookings list={data.upcomingBookings} />
             </Section>
-          )}
-          {value && value.purchaseCents > 0 && (
-            <Section title="Value by category" description="What you paid">
-              <BarList rows={value.byCategory.filter((c) => c.cents > 0).map((c) => ({ name: c.name, value: c.cents, note: String(c.count) }))} format={(n) => money(n, org.currency, "round")} />
-            </Section>
-          )}
+            {/* Leftover setup sits out of the way once the day's work has something in it. */}
+            <Setup data={data} total={equipment.length} />
+          </div>
         </div>
-      </div>
+      )}
     </>
   )
 }
 
-function Holders({ people }: { people: NonNullable<Dashboard["people"]> }) {
-  const { org } = useSession()
-  if (!people.holders.length) {
-    return <Section title="People and their assets"><EmptyState className="py-6" icon={<UserPlusIcon />} title="Nobody has anything yet" action={<Button asChild variant="outline"><Link to="/people">Go to people</Link></Button>}>Open someone's page and assign the laptop, phone and anything else that's with them.</EmptyState></Section>
-  }
+const KIND: Record<AttentionItem["kind"], { icon: LucideIcon; label: string; className: string }> = {
+  overdue: { icon: ClockIcon, label: "Overdue", className: "text-destructive" }, starter: { icon: UserPlusIcon, label: "New starter", className: "text-info" },
+  request: { icon: InboxIcon, label: "Request", className: "text-info" }, trial: { icon: CreditCardIcon, label: "Trial ending", className: "text-warning" },
+  renewal: { icon: CreditCardIcon, label: "Renewal", className: "text-muted-foreground" }, service: { icon: WrenchIcon, label: "Service", className: "text-warning" }, warranty: { icon: ShieldAlertIcon, label: "Warranty", className: "text-muted-foreground" },
+}
+
+/** The one thing to do about it, where there is one, so it can be done from here. */
+function step(a: AttentionItem): { label: string; run: () => void } | null {
+  if (a.kind === "overdue") return { label: "Return", run: () => openReturn([{ id: a.id, name: a.title }]) }
+  if (a.kind === "starter") return { label: "Choose kit", run: () => openAssignTo({ id: a.id, name: a.title }) }
+  if (a.kind === "service") return { label: "Book it in", run: () => openRepair({ equipmentId: a.id }) }
+  return null
+}
+
+function ToDo({ items }: { items: AttentionItem[] }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? items : items.slice(0, 6)
   return (
-    <Section flush title="People and their assets" action={<SeeAll to="/people" />}>
+    <Section flush title="To do" count={items.length || undefined}>
+      {!items.length ? <Quiet><span className="flex items-center gap-2.5"><CircleCheckIcon className="size-4 text-success" />Nothing's overdue, waiting or about to run out.</span></Quiet> : (
+        <Rows>
+          {shown.map((a) => {
+            const k = KIND[a.kind], next = step(a)
+            return (
+              <li key={a.kind + a.id} className="relative transition-colors hover:bg-muted/50">
+                <Row>
+                  <k.icon role="img" aria-label={k.label} className={cn("size-4 shrink-0", k.className)} />
+                  {/* The whole line opens it; the button on the right does it. */}
+                  <RowText title={<Link to={a.link as LinkProps["to"]} className="outline-none after:absolute after:inset-0 focus-visible:underline">{a.title}</Link>}>{a.detail}</RowText>
+                  {next ? <Button variant="outline" size="sm" className="relative" onClick={next.run}>{next.label}</Button> : <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />}
+                </Row>
+              </li>
+            )
+          })}
+          {items.length > 6 && <li className="p-1.5"><Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show ${items.length - 6} more`}</Button></li>}
+        </Rows>
+      )}
+    </Section>
+  )
+}
+
+/** Everything that's expected back: loans from people, and whatever is away being fixed. */
+function ComingBack({ lent, today }: { lent: EquipmentRow[]; today: string }) {
+  const { member } = useCatalog()
+  const { data: jobs = [] } = useQuery(maintenanceQuery)
+  const away = jobs.filter((j) => j.status === "in_progress")
+  if (!lent.length && !away.length) return null
+  return (
+    <Section flush title="Coming back" count={lent.length + away.length} description="On loan, or away being fixed" action={<SeeAll to="/assets" search={{ view: "loan" }}>All loans</SeeAll>}>
       <Rows>
-        {people.holders.map((p) => (
-          <li key={p.id}>
-            <Row asChild>
-              <Link to="/people/$id" params={{ id: p.id }}>
-                <PersonAvatar name={p.name} />
-                <RowText title={p.name}>{p.preview.join(", ")}{p.holding > p.preview.length && ` and ${p.holding - p.preview.length} more`}</RowText>
-                {p.overdue > 0 && <Badge variant="destructive" className="max-sm:hidden"><ClockIcon />{p.overdue} overdue</Badge>}
-                <span className="shrink-0 text-right tabular-nums"><span className="block font-medium">{plural(p.holding, "asset")}</span>{p.valueCents > 0 && <span className="block text-muted-foreground">{money(p.valueCents, org.currency, "round")}</span>}</span>
-                <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
-              </Link>
-            </Row>
-          </li>
+        {lent.slice(0, 6).map((e) => {
+          const who = member.get(e.holderId ?? "")?.name ?? "Someone"
+          const late = e.dueOn! < today
+          return (
+            <li key={e.id}><Row>
+              <PersonAvatar name={who} />
+              <RowText title={<Link to="/assets/$id" params={{ id: e.id }} className="hover:underline">{e.name}</Link>}>{who}, <span className={cn(late && "text-destructive")}>{late ? "was due" : "due"} {daysBetween(today, e.dueOn!) > 31 ? formatDate(e.dueOn!) : relativeDate(e.dueOn!, today)}</span></RowText>
+              <Button variant="outline" size="sm" onClick={() => openReturn([e], who.split(" ")[0])}>Return</Button>
+            </Row></li>
+          )
+        })}
+        {away.map((j) => (
+          <li key={j.id}><Row>
+            <span className="grid size-8 shrink-0 place-content-center rounded-full bg-muted"><WrenchIcon className="size-4 text-muted-foreground" /></span>
+            <RowText title={<Link to="/assets/$id" params={{ id: j.equipmentId }} className="hover:underline">{j.equipmentName}</Link>}>{[j.vendor ?? j.title, j.dueOn && `ready ${formatDate(j.dueOn)}`].filter(Boolean).join(", ")}</RowText>
+            <Button variant="outline" size="sm" onClick={() => openRepair({ job: j, finish: true })}>Finish</Button>
+          </Row></li>
         ))}
       </Rows>
     </Section>
   )
 }
 
-const KIND: Record<AttentionItem["kind"], { icon: LucideIcon; label: string; className: string }> = {
-  overdue: { icon: ClockIcon, label: "Overdue", className: "text-destructive" }, request: { icon: InboxIcon, label: "Request", className: "text-info" }, trial: { icon: CreditCardIcon, label: "Trial ending", className: "text-warning" },
-  renewal: { icon: CreditCardIcon, label: "Renewal", className: "text-muted-foreground" }, service: { icon: WrenchIcon, label: "Service", className: "text-warning" }, warranty: { icon: ShieldAlertIcon, label: "Warranty", className: "text-muted-foreground" },
-}
-function Attention({ items }: { items: AttentionItem[] }) {
-  const [all, setAll] = useState(false)
-  const shown = all ? items : items.slice(0, 6)
+/** What could be handed to someone today. */
+function InStock({ stock }: { stock: EquipmentRow[] }) {
+  const { category } = useCatalog()
+  const groups = new Map<string, number>()
+  for (const e of stock) groups.set(e.categoryId ?? "", (groups.get(e.categoryId ?? "") ?? 0) + 1)
+  const rows = [...groups].sort((a, b) => b[1] - a[1])
   return (
-    <Section flush title="Needs attention" count={items.length || undefined}>
-      {!items.length ? <Quiet><span className="flex items-center gap-2.5"><CircleCheckIcon className="size-4 text-success" />Nothing's overdue, waiting or about to run out.</span></Quiet> : (
+    <Section flush title="In stock" count={stock.length || undefined} action={<SeeAll to="/assets" search={{ view: "available" }} />}>
+      {!rows.length ? <Quiet>Everything is with someone.</Quiet> : (
         <Rows>
-          {shown.map((a) => { const k = KIND[a.kind]; return (
-            <li key={a.kind + a.id}>
-              <Row asChild>
-                <Link to={a.link as LinkProps["to"]}>
-                  <k.icon role="img" aria-label={k.label} className={cn("size-4 shrink-0", k.className)} />
-                  <RowText title={a.title}>{a.detail}</RowText><ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+          {rows.slice(0, 6).map(([id, n]) => {
+            const c = category.get(id)
+            return (
+              <li key={id}><Row asChild>
+                <Link to="/assets" search={{ view: "available", category: id || undefined }}>
+                  <CategoryIcon icon={c?.icon} /><span className="min-w-0 flex-1 truncate">{c?.name ?? "No category"}</span>
+                  <span className="text-muted-foreground tabular-nums">{n}</span><ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
                 </Link>
-              </Row>
-            </li>
-          ) })}
-          {items.length > 6 && <li className="p-1.5"><Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show ${items.length - 6} more`}</Button></li>}
+              </Row></li>
+            )
+          })}
         </Rows>
       )}
     </Section>
@@ -185,7 +217,7 @@ function Bookings({ list }: { list: BookingInfo[] }) {
   if (!list.length) return <Quiet>Nothing booked.</Quiet>
   return (
     <Rows>
-      {list.slice(0, 6).map((b) => (
+      {list.slice(0, 5).map((b) => (
         <li key={b.id}>
           <Row asChild><Link to="/bookings" search={{ id: b.id }}>
             <PersonAvatar name={member.get(b.memberId ?? "")?.name ?? "?"} />
@@ -196,12 +228,6 @@ function Bookings({ list }: { list: BookingInfo[] }) {
     </Rows>
   )
 }
-
-const MyRequests = ({ data }: { data: Dashboard }) => (
-  <Section flush title="Your requests" action={<SeeAll to="/requests" />}>
-    {data.mine.requests.length ? <Rows>{data.mine.requests.map((r) => <li key={r.id}><Row asChild><Link to="/requests/$id" params={{ id: r.id }}><span className="min-w-0 flex-1 truncate">{r.title}</span><RequestStatusBadge status={r.status} /></Link></Row></li>)}</Rows> : <Quiet>Nothing open.</Quiet>}
-  </Section>
-)
 
 function MemberHome({ data }: { data: Dashboard }) {
   const list = data.mine.equipment
@@ -219,7 +245,9 @@ function MemberHome({ data }: { data: Dashboard }) {
       </div>
       <div className={COLUMN}>
         <Section flush title="Your bookings"><Bookings list={data.mine.bookings} /></Section>
-        <MyRequests data={data} />
+        <Section flush title="Your requests" action={<SeeAll to="/requests" />}>
+          {data.mine.requests.length ? <Rows>{data.mine.requests.map((r) => <li key={r.id}><Row asChild><Link to="/requests/$id" params={{ id: r.id }}><span className="min-w-0 flex-1 truncate">{r.title}</span><RequestStatusBadge status={r.status} /></Link></Row></li>)}</Rows> : <Quiet>Nothing open.</Quiet>}
+        </Section>
       </div>
     </div>
   )
@@ -236,9 +264,10 @@ function Setup({ data, total }: { data: Dashboard; total: number }) {
     ...(can("people.manage") ? [{ done: members.length > 1, icon: UserPlusIcon, title: "Bring in your team", body: "Add everyone who has something of yours. They don't need to sign in.", action: <Button size="sm" variant="outline" onClick={() => openPerson()}>Add a person</Button> }] : []),
     { done: store.get(`printed.${org.id}`, false), icon: QrCodeIcon, title: "Print labels and stick them on", body: "Anyone who scans one can see whose it is or report a problem.", action: <Button asChild size="sm" variant="outline"><Link to="/labels">Print labels</Link></Button> },
     ...(can("workspace.manage") ? [{ done: Boolean(org.logoFileId || org.settings.accent), icon: PaletteIcon, title: "Make it yours", body: "Your logo and colour, everywhere your team looks.", action: <Button asChild size="sm" variant="outline"><Link to="/settings/branding">Add your logo</Link></Button> }] : []),
-    ...(can("subscriptions.manage") ? [{ done: (data.spend?.active ?? 0) > 0, icon: CreditCardIcon, title: "Add the software you pay for", body: "See what it costs, and get told before it renews.", action: <Button size="sm" variant="outline" onClick={() => openSubscription()}>Add a subscription</Button> }] : []),
+    ...(can("subscriptions.manage") ? [{ done: (data.spend?.active ?? 0) > 0, icon: CreditCardIcon, title: "Add the software you pay for", body: "Get told before it renews.", action: <Button size="sm" variant="outline" onClick={() => openSubscription()}>Add a subscription</Button> }] : []),
   ]
   const left = steps.filter((s) => !s.done)
+  // Once there are assets and people, the everyday actions matter more than the leftovers.
   if (hidden || !left.length) return null
   return (
     <Section flush title="Set up your workspace" description={left.length < steps.length && `${steps.length - left.length} of ${steps.length} done`}
@@ -248,7 +277,7 @@ function Setup({ data, total }: { data: Dashboard; total: number }) {
           <li key={s.title}>
             <Row className="flex-wrap py-3">
               <span className="grid size-9 shrink-0 place-content-center rounded-lg bg-muted"><s.icon className="size-4" /></span>
-              <span className="min-w-52 flex-1"><span className="block font-medium">{s.title}</span><span className="block text-muted-foreground">{s.body}</span></span>
+              <span className="min-w-44 flex-1"><span className="block font-medium">{s.title}</span><span className="block text-muted-foreground">{s.body}</span></span>
               <span className="flex gap-2 max-sm:pl-12">{s.action}</span>
             </Row>
           </li>

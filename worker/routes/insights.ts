@@ -44,7 +44,7 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
     db.select({ id: requests.id, number: requests.number, title: requests.title, requester: requests.requesterName, priority: requests.priority, createdAt: requests.createdAt })
       .from(requests).where(and(eq(requests.orgId, org.id), eq(requests.status, "open"))).orderBy(desc(requests.createdAt)).limit(manage ? 20 : 0),
     db.select({
-      id: members.id, name: members.name, title: members.title, team: members.team, holding: sql<number>`count(${equipment.id})`, overdue: sql<number>`coalesce(sum(${equipment.dueOn} < ${today}), 0)`,
+      id: members.id, name: members.name, title: members.title, team: members.team, startedOn: members.startedOn, holding: sql<number>`count(${equipment.id})`, overdue: sql<number>`coalesce(sum(${equipment.dueOn} < ${today}), 0)`,
       valueCents: sql<number>`coalesce(sum(${equipment.priceCents}), 0)`, preview: holdingNames.mapWith((v: string) => JSON.parse(v) as string[]),
     }).from(members).leftJoin(equipment, eq(equipment.holderId, members.id)).where(and(eq(members.orgId, org.id), eq(members.active, true)))
       .groupBy(members.id).orderBy(desc(sql`count(${equipment.id})`), members.name).limit(manage ? 5000 : 0),
@@ -64,7 +64,13 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
     const verb = p.status === "trial" ? "Trial ends" : p.autoRenew ? "Renews" : "Runs out"
     attention.push({ kind: p.status === "trial" ? "trial" : "renewal", id: p.id, title: p.name, detail: `${verb} ${relativeDay(today, date)}`, date, link: `/subscriptions?id=${p.id}` })
   }
-  const urgency = { overdue: 0, request: 1, trial: 2, renewal: 3, service: 4, warranty: 5 }
+  // Somebody who has just started, or is about to, with nothing assigned yet still needs setting up.
+  for (const p of team) {
+    if (!p.startedOn || p.holding > 0 || p.startedOn < addDays(today, -30) || p.startedOn > soon) continue
+    const detail = `${p.startedOn > today ? "Starts" : "Started"} ${relativeDay(today, p.startedOn)}, nothing assigned yet`
+    attention.push({ kind: "starter", id: p.id, title: p.name, detail, date: p.startedOn, link: `/people/${p.id}` })
+  }
+  const urgency = { overdue: 0, starter: 1, request: 2, trial: 3, renewal: 4, service: 5, warranty: 6 }
   attention.sort((a, b) => urgency[a.kind] - urgency[b.kind] || (a.date ?? "").localeCompare(b.date ?? ""))
 
   const active = await loadBookings(db, and(
