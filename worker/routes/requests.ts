@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm"
 import { Hono } from "hono"
-import { can } from "../../shared/domain.ts"
+import { can, shortDay } from "../../shared/domain.ts"
 import { commentSchema, requestCreateSchema, requestUpdateSchema } from "../../shared/schemas.ts"
 import type { RequestDetail, RequestRow } from "../../shared/types.ts"
 import { activity, batch, bookingItems, bookings, equipment, files, insertMany, requestComments, requests, type Statement } from "../db/index.ts"
@@ -122,7 +122,7 @@ export const requestRoutes = new Hono<AppEnv>()
           db.insert(bookings).values({ id, orgId: org.id, title: row.title, memberId: person.id, startsOn: from, endsOn: until ?? from, createdBy: member.id, createdAt: Date.now() }),
           ...insertMany(db, bookingItems, [{ bookingId: id, equipmentId: item!.id }]),
         )
-        outcome = `${item!.name} is booked for you from ${from}`
+        outcome = `${item!.name} is booked for you from ${shortDay(from)}`
       } else {
         statements.push(...checkoutStatements(db, org.id, [item!], person, { dueOn: until, project: null, note: row.title }), ...logItems(c, [item!], "checked_out", { to: person.name, dueOn: until }))
         outcome = `${item!.name} is checked out to you`

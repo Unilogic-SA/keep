@@ -78,9 +78,12 @@ export const CURRENCIES = [
 export const DEFAULT_EQUIPMENT_CATEGORIES = [
   { name: "Computers", icon: "laptop", usefulLifeMonths: 36 },
   { name: "Displays", icon: "monitor", usefulLifeMonths: 60 },
+  { name: "Phones and tablets", icon: "tablet", usefulLifeMonths: 36 },
   { name: "Cameras", icon: "camera", usefulLifeMonths: 60 },
+  { name: "Lenses", icon: "aperture", usefulLifeMonths: 84 },
   { name: "Lighting", icon: "lightbulb", usefulLifeMonths: 60 },
   { name: "Audio", icon: "mic", usefulLifeMonths: 60 },
+  { name: "Storage", icon: "hard-drive", usefulLifeMonths: 48 },
   { name: "Networking", icon: "router", usefulLifeMonths: 48 },
   { name: "Furniture", icon: "armchair", usefulLifeMonths: 84 },
   { name: "Accessories", icon: "cable", usefulLifeMonths: 24 },
@@ -88,7 +91,7 @@ export const DEFAULT_EQUIPMENT_CATEGORIES = [
 ] as const
 
 export const DEFAULT_SUBSCRIPTION_CATEGORIES = [
-  "Design", "Marketing", "Development", "Operations", "Sales", "HR", "Finance", "Legal", "IT", "Other",
+  "Design", "Video and audio", "Stock and fonts", "Marketing", "Development", "Productivity", "Finance", "HR", "IT and security", "Other",
 ] as const
 
 export const CATEGORY_ICONS = [
@@ -127,6 +130,14 @@ export function addMonths(iso: string, months: number): string {
   const month = (index % 12) + 1
   return `${year}-${pad(month)}-${pad(Math.min(d, daysInMonth(year, month)))}`
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+/** For text the Worker writes, which has no reader's locale to go by: `4 Mar`. */
+export function shortDay(iso: string): string {
+  const [, m, d] = split(iso)
+  return `${d} ${MONTHS[m - 1]}`
+}
+export const shortRange = (from: string, to: string) => (from === to ? shortDay(from) : `${shortDay(from)} to ${shortDay(to)}`)
 
 export function daysBetween(from: string, to: string): number {
   const [y1, m1, d1] = split(from)
@@ -186,7 +197,7 @@ export const formatCode = (code: string) => code.replace(/(.{3})(?=.)/g, "$1-")
 
 /** Pulls a label code out of whatever a scanner read: a Keep URL or the bare code. */
 export function parseScan(text: string): string | null {
-  const fromUrl = text.match(/\/s\/([A-Za-z0-9-]+)/)?.[1]
+  const fromUrl = text.match(/\/s\/([a-z0-9-]+)/i)?.[1]
   const code = normalizeCode(fromUrl ?? text)
   return code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c)) ? code : null
 }

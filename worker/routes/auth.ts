@@ -120,13 +120,16 @@ export const authRoutes = new Hono<AppEnv>()
     await limitAuth(c, "forgot")
     const [user] = await c.var.db.select().from(users).where(eq(users.email, input.email))
     if (user && emailEnabled(c.env)) {
-      const url = await createResetLink(c, user.id)
-      c.executionCtx.waitUntil(sendEmail(c.env, {
-        to: user.email, subject: "Reset your Keep password", heading: "Reset your password",
-        body: `Hi ${user.name},\n\nUse the button below to choose a new password. The link works once, for the next hour.`,
-        action: { label: "Choose a new password", url },
-        footer: "If you didn't ask for this, you can ignore it. Your password hasn't changed.",
-      }))
+      // All of it after the response, so the time taken gives nothing away either.
+      c.executionCtx.waitUntil((async () => {
+        const url = await createResetLink(c, user.id)
+        await sendEmail(c.env, {
+          to: user.email, subject: "Reset your Keep password", heading: "Reset your password",
+          body: `Hi ${user.name},\n\nUse the button below to choose a new password. The link works once, for the next hour.`,
+          action: { label: "Choose a new password", url },
+          footer: "If you didn't ask for this, you can ignore it. Your password hasn't changed.",
+        })
+      })())
     }
     // Same answer either way, so this can't be used to find out who has an account.
     return c.json({ emailEnabled: emailEnabled(c.env) })

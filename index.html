@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Keep</title>
+    <meta name="description" content="Equipment, bookings and subscriptions for agencies." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f7f8fa" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Sets the theme before first paint, and asks who's signed in while the app is still downloading. -->
+    <script>
+      (function (w, d) {
+        try {
+          var t = localStorage.getItem("keep.theme") || "system"
+          var dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
+          d.classList.toggle("dark", dark)
+          document.querySelector('meta[name="theme-color"]').content = dark ? "#101113" : "#f7f8fa"
+        } catch (e) {}
+        if (!/^\/(login|signup|forgot|reset|r)(\/|$)/i.test(location.pathname)) {
+          w.__me = fetch("/api/me").catch(function () { return null })
+        }
+      })(window, document.documentElement)
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Keep needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

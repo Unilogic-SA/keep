@@ -1,5 +1,6 @@
 import { and, eq, gte, lte, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
+import { shortDay, shortRange } from "../../shared/domain.ts"
 import { bookingSchema, isoDate } from "../../shared/schemas.ts"
 import type { BookingInfo } from "../../shared/types.ts"
 import { batch, bookingItems, bookings, equipment, insertMany } from "../db/index.ts"
@@ -67,7 +68,7 @@ export const bookingRoutes = new Hono<AppEnv>()
     }
     notifyLater(c, "bookings.manage", {
       kind: "booking", title: `${member.name} booked ${equipmentIds.length} ${equipmentIds.length === 1 ? "item" : "items"} for ${input.title}`,
-      body: `${input.startsOn} to ${input.endsOn}`, link: `/bookings?id=${id}`,
+      body: shortRange(input.startsOn, input.endsOn), link: `/bookings?id=${id}`,
     })
     return c.json({ id }, 201)
   })
@@ -120,7 +121,7 @@ export const bookingRoutes = new Hono<AppEnv>()
       if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just checked one of those items out. Refresh and try again.")
       throw error
     }
-    notifyLater(c, [person.id], { kind: "checkout", title: `Everything for ${booking.title} is checked out to you`, body: `Due back ${booking.endsOn}.`, link: "/" })
+    notifyLater(c, [person.id], { kind: "checkout", title: `Everything for ${booking.title} is checked out to you`, body: `Due back ${shortDay(booking.endsOn)}.`, link: "/" })
     return c.json({ ok: true })
   })
 

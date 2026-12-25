@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
-import { rangesOverlap } from "../../shared/domain.ts"
+import { rangesOverlap, shortDay, shortRange } from "../../shared/domain.ts"
 import type { BookingInfo, Conflict, EquipmentRow, MaintenanceInfo } from "../../shared/types.ts"
 import {
   bookingItems, bookings, checkouts, type Db, equipment, inList, insertMany, maintenance, members, orgs, type Statement, tags,
@@ -64,7 +64,7 @@ export async function findConflicts(
 ): Promise<Conflict[]> {
   const [items, booked] = await Promise.all([
     db.select({
-      id: equipment.id, name: equipment.name, status: equipment.status, dueOn: equipment.dueOn, holder: members.name, bookingId: checkouts.bookingId,
+      id: equipment.id, name: equipment.name, status: equipment.status, condition: equipment.condition, dueOn: equipment.dueOn, holder: members.name, bookingId: checkouts.bookingId,
     }).from(equipment).leftJoin(members, eq(members.id, equipment.holderId))
       .leftJoin(checkouts, and(eq(checkouts.equipmentId, equipment.id), isNull(checkouts.returnedAt)))
       .where(and(eq(equipment.orgId, orgId), inList(equipment.id, ids))),
@@ -82,14 +82,15 @@ export async function findConflicts(
       continue
     }
     if (item.status === "repair" && from <= today) add("In for repair")
+    if (item.status === "available" && item.condition === "broken") add("Marked as broken")
     // An overdue item is still out today, whatever its due date says.
     const backOn = item.dueOn && item.dueOn < today ? today : item.dueOn
     if (item.status === "out" && !(ignoreBookingId && item.bookingId === ignoreBookingId) && (!backOn || backOn >= from)) {
-      add(item.dueOn ? `Out with ${item.holder ?? "someone"} until ${item.dueOn}` : `Assigned to ${item.holder ?? "someone"}`)
+      add(item.dueOn ? `Out with ${item.holder ?? "someone"} until ${shortDay(item.dueOn)}` : `Assigned to ${item.holder ?? "someone"}`)
     }
     for (const b of booked) {
       if (b.equipmentId === item.id && b.bookingId !== ignoreBookingId && rangesOverlap(from, to, b.startsOn, b.endsOn)) {
-        add(`Booked for ${b.title}, ${b.startsOn} to ${b.endsOn}`, b.bookingId)
+        add(`Booked for ${b.title}, ${shortRange(b.startsOn, b.endsOn)}`, b.bookingId)
       }
     }
   }

@@ -1,5 +1,6 @@
-import { and, desc, eq, ne } from "drizzle-orm"
+import { and, desc, eq, ne, sql } from "drizzle-orm"
 import { Hono } from "hono"
+import { shortDay } from "../../shared/domain.ts"
 import {
   checkoutSchema, equipmentBulkSchema, equipmentCreateSchema, equipmentUpdateSchema, idsSchema, importSchema, isoDate, returnSchema,
 } from "../../shared/schemas.ts"
@@ -37,7 +38,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
   .use(requireMember)
 
   .get("/", async (c) => {
-    const rows = await c.var.db.select(equipmentColumns).from(equipment).where(eq(equipment.orgId, c.var.org.id)).orderBy(desc(equipment.createdAt))
+    const rows = await c.var.db.select(equipmentColumns).from(equipment).where(eq(equipment.orgId, c.var.org.id)).orderBy(sql`${equipment.name} collate nocase`, equipment.assetTag)
     return c.json(rows.map((r) => redact(c, r)) satisfies EquipmentRow[])
   })
 
@@ -139,7 +140,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
     ])
     notifyLater(c, [person.id], {
       kind: "checkout", title: items.length === 1 ? `${items[0]!.name} is checked out to you` : `${count(items.length)} checked out to you`,
-      body: input.dueOn ? `Due back ${input.dueOn}.` : "", link: items.length === 1 ? `/equipment/${items[0]!.id}` : "/",
+      body: input.dueOn ? `Due back ${shortDay(input.dueOn)}.` : "", link: items.length === 1 ? `/equipment/${items[0]!.id}` : "/",
     })
     return c.json({ ok: true })
   })

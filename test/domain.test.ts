@@ -55,6 +55,8 @@ describe("money", () => {
 
 it("reads label codes from URLs and from typing", () => {
   expect(parseScan("https://keep.example/s/234567BCD")).toBe("234567BCD")
+  // What is printed: capitals make a smaller QR code.
+  expect(parseScan("HTTPS://KEEP.EXAMPLE/S/234567BCD")).toBe("234567BCD")
   expect(parseScan("234-567-bcd")).toBe("234567BCD")
   expect(parseScan("https://example.com/")).toBeNull()
   expect(formatCode("234567BCD")).toBe("234-567-BCD")
