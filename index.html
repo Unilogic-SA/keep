@@ -24,13 +24,15 @@
         w.__repair = function () {
           try {
             var now = Date.now()
-            var tries = JSON.parse(sessionStorage.getItem("keep.repair") || "[]").filter(function (t) { return now - t < 60000 })
-            if (tries.length > 4) return false
+            var tries = JSON.parse(sessionStorage.getItem("keep.repair") || "[]").filter(function (t) { return now - t < 120000 })
+            if (tries.length > 9) return false
             sessionStorage.setItem("keep.repair", JSON.stringify(tries.concat(now)))
             setTimeout(function () {
               var files = performance.getEntriesByType("resource").filter(function (r) { return r.name.indexOf("/assets/") > 0 })
               Promise.all(files.map(function (r) { return fetch(r.name, { cache: "reload" }).catch(function () {}) })).then(function () { location.reload() })
-            }, tries.length * 1500)
+            }, Math.min(tries.length * 1500, 6000))
+            var root = document.getElementById("root")
+            if (!w.__started && root) { root.className = "grid h-dvh place-content-center text-sm text-muted-foreground"; root.textContent = "Getting the latest version of Keep…" }
             return true
           } catch (e) { return false }
         }

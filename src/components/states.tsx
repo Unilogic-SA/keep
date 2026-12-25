@@ -21,7 +21,7 @@ const isMissingCode = (error: unknown) => error instanceof Error && /dynamically
 function Repair() {
   const [stuck, setStuck] = useState(false)
   useEffect(() => { if (!window.__repair()) setStuck(true) }, [])
-  if (!stuck) return <Splash />
+  if (!stuck) return <p role="status" className="grid min-h-[60vh] place-content-center text-sm text-muted-foreground">Getting the latest version of Keep…</p>
   return (
     <Empty className="min-h-[60vh] justify-center" icon={<TriangleAlert />} title="This page didn't load" action={<Button onClick={() => location.reload()}>Reload</Button>}>
       Check your connection, then reload.

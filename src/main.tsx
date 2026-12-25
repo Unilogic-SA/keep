@@ -25,7 +25,9 @@ declare module "@tanstack/react-router" {
 }
 
 window.__started = true
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!
+root.className = ""
+createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>
   </StrictMode>,
