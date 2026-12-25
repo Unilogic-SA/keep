@@ -1,3 +1,4 @@
+import { stretchPassword } from "@shared/password"
 import { changePasswordSchema, profileSchema } from "@shared/schemas"
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
@@ -36,7 +37,8 @@ function Profile() {
 function Password() {
   const { me } = useSession()
   const form = useForm(changePasswordSchema, { current: "", password: "" }, async (data) => {
-    await act({ method: "POST", path: "/me/password", body: data }, "Password changed. Your other devices are signed out.")
+    const [current, password] = await Promise.all([stretchPassword(me.user.email, data.current), stretchPassword(me.user.email, data.password)])
+    await act({ method: "POST", path: "/me/password", body: { current, password } }, "Password changed. Your other devices are signed out.")
     form.set({ current: "", password: "" })
   })
   return (

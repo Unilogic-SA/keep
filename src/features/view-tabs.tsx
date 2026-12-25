@@ -7,7 +7,7 @@ export function ViewTabs({ views, value, onChange }: { views: { key: string; lab
       {views.filter((v) => v.always || v.count || v.key === value).map((v) => (
         <button key={v.key} type="button" aria-pressed={v.key === value} onClick={() => onChange(v.key)}
           className={cn("relative h-10 shrink-0 px-2.5 text-[13px] font-medium text-muted-foreground hover:text-foreground aria-pressed:text-foreground aria-pressed:after:absolute aria-pressed:after:inset-x-2 aria-pressed:after:bottom-0 aria-pressed:after:h-0.5 aria-pressed:after:rounded-full aria-pressed:after:bg-foreground -outline-offset-2", v.danger && "text-danger-text aria-pressed:text-danger-text")}>
-          {v.label}<span className="ml-1.5 font-normal tabular-nums opacity-70">{v.count}</span>
+          {v.label}<span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{v.count}</span>
         </button>
       ))}
     </div>

@@ -1,17 +1,17 @@
-import { and, desc, eq, ne, sql } from "drizzle-orm"
+import { and, desc, eq, ne } from "drizzle-orm"
 import { Hono } from "hono"
 import { shortDay } from "../../shared/domain.ts"
 import {
   checkoutSchema, equipmentBulkSchema, equipmentCreateSchema, equipmentUpdateSchema, idsSchema, importSchema, isoDate, returnSchema,
 } from "../../shared/schemas.ts"
-import type { Conflict, EquipmentDetail, EquipmentRow } from "../../shared/types.ts"
+import type { Conflict, EquipmentDetail } from "../../shared/types.ts"
 import {
   activity, batch, bookingItems, bookings, categories, checkouts, equipment, files, inList, insertMany, locations, maintenance, requests,
   type Statement, tags,
 } from "../db/index.ts"
 import { newCode, newId } from "../lib/crypto.ts"
 import {
-  checkoutStatements, equipmentColumns, FAR_FUTURE, findConflicts, insertEquipment, loadBookings, loadItems, loadMaintenance, redact,
+  checkoutStatements, equipmentColumns, equipmentListJson, FAR_FUTURE, findConflicts, insertEquipment, loadBookings, loadItems, loadMaintenance, redact,
   reserveAssetTags, returnStatements,
 } from "../lib/equipment.ts"
 import { deleteFilesFor } from "../lib/files.ts"
@@ -37,10 +37,8 @@ async function commitCustody(c: Ctx, statements: Statement[]) {
 export const equipmentRoutes = new Hono<AppEnv>()
   .use(requireMember)
 
-  .get("/", async (c) => {
-    const rows = await c.var.db.select(equipmentColumns).from(equipment).where(eq(equipment.orgId, c.var.org.id)).orderBy(sql`${equipment.name} collate nocase`, equipment.assetTag)
-    return c.json(rows.map((r) => redact(c, r)) satisfies EquipmentRow[])
-  })
+  /** An `EquipmentRow[]`. */
+  .get("/", async (c) => c.body(await equipmentListJson(c), 200, { "content-type": "application/json" }))
 
   .post("/", need("equipment.manage"), async (c) => {
     const { quantity, assetTag, ...input } = await body(c, equipmentCreateSchema)

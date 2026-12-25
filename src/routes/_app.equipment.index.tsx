@@ -160,7 +160,7 @@ function EquipmentPage() {
 
       <div role="table" aria-label="Equipment" aria-rowcount={rows.length}>
         <div role="row" className={cn("hidden h-9 items-center gap-4 border-b px-2 text-xs font-medium text-muted-foreground md:grid", columns)}>
-          {manage && <Checkbox aria-label="Select all" checked={rows.length > 0 && chosen.length === rows.length ? true : chosen.length ? "indeterminate" : false} onCheckedChange={(on) => setSelected(on === true ? new Set(rows.map((r) => r.id)) : new Set())} />}
+          {manage && <span role="columnheader" className="flex"><Checkbox aria-label="Select all" checked={rows.length > 0 && chosen.length === rows.length ? true : chosen.length ? "indeterminate" : false} onCheckedChange={(on) => setSelected(on === true ? new Set(rows.map((r) => r.id)) : new Set())} /></span>}
           {head("name", "Item")}{head("assetTag", "Asset tag")}{head("status", "Status")}{head("category", "Category")}{head("location", "Location")}{manage && head("value", "Price", "text-right")}<span role="columnheader"><span className="sr-only">Actions</span></span>
         </div>
         <div ref={listRef} className="relative" style={{ height: virtualizer.getTotalSize() }}>
@@ -172,7 +172,7 @@ function EquipmentPage() {
             return (
               <div key={row.key} role="row" data-selected={checked || undefined} style={{ transform: `translateY(${row.start - virtualizer.options.scrollMargin}px)` }}
                 className={cn("group absolute inset-x-0 top-0 grid h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b px-2 hover:bg-muted/60 data-selected:bg-brand-soft/60 md:gap-4", manage && "grid-cols-[1.25rem_minmax(0,1fr)_auto]", columns)}>
-                {manage && <Checkbox aria-label={`Select ${e.name}`} checked={checked} onClick={(ev) => { ev.preventDefault(); toggle(row.index, ev.shiftKey) }} />}
+                {manage && <span role="cell" className="flex"><Checkbox aria-label={`Select ${e.name}`} checked={checked} onClick={(ev) => { ev.preventDefault(); toggle(row.index, ev.shiftKey) }} /></span>}
                 <div role="cell" className="flex min-w-0 items-center gap-3">
                   <Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} />
                   <div className="min-w-0">

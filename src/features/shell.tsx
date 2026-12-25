@@ -148,7 +148,7 @@ export function Shell() {
     <div className="flex h-dvh flex-col md:flex-row">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-60 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
 
-      <aside className="hidden w-58 shrink-0 flex-col p-2 md:flex">
+      <aside aria-label="Main menu" className="hidden w-58 shrink-0 flex-col p-2 md:flex">
         <WorkspaceMenu me={me} />
         <div className="mt-2 grid gap-1.5 px-0.5">
           <button type="button" onClick={openPalette} className="flex h-8.5 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-[13px] text-muted-foreground shadow-xs hover:border-muted-foreground/50 dark:bg-raised">

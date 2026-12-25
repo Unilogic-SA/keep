@@ -33,8 +33,14 @@ export const loginSchema = z.object({ email, password: z.string().min(1, "Enter 
 export const forgotSchema = z.object({ email })
 export const resetSchema = z.object({ token: z.string().min(20).max(100), password })
 export const acceptInviteSchema = z.object({ name: z.string().trim().max(80).optional(), password: z.string().max(200).optional() })
-export const newPasswordSchema = z.object({ password })
 export const changePasswordSchema = z.object({ current: z.string().min(1, "Enter your current password").max(200), password })
+/** What the browser sends in place of a password. See shared/password.ts. */
+const stretched = z.string().regex(/^[0-9a-f]{64}$/, "Reload the page and try again")
+export const signupRequest = signupSchema.extend({ password: stretched })
+export const loginRequest = loginSchema.extend({ password: stretched })
+export const resetRequest = resetSchema.extend({ password: stretched })
+export const acceptInviteRequest = acceptInviteSchema.extend({ password: stretched.optional() })
+export const changePasswordRequest = z.object({ current: stretched, password: stretched })
 export const profileSchema = z.object({ name: text(80, "Your name"), notifyEmail: z.boolean() })
 export const workspaceCreateSchema = signupSchema.pick({ workspace: true, currency: true, timezone: true })
 

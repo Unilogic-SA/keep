@@ -29,7 +29,7 @@ export function useFieldProps() {
 }
 
 export const controlClass =
-  "w-full min-w-0 rounded-md border border-input bg-background text-sm shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground/75 hover:border-muted-foreground/50 focus-visible:border-ring focus-visible:outline-0 focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:ring-3 aria-invalid:ring-danger/15 dark:bg-raised"
+  "w-full min-w-0 rounded-md border border-input bg-background text-sm shadow-xs transition-[border-color,box-shadow] placeholder:text-muted-foreground hover:border-muted-foreground/50 focus-visible:border-ring focus-visible:outline-0 focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:ring-3 aria-invalid:ring-danger/15 dark:bg-raised"
 
 export const Input = ({ className, ...props }: ComponentProps<"input">) => <input {...useFieldProps()} className={cn(controlClass, "h-9 px-3", className)} {...props} />
 export const Textarea = ({ className, rows = 3, ...props }: ComponentProps<"textarea">) =>

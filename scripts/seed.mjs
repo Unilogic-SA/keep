@@ -1,6 +1,8 @@
 // Fills a local workspace with a believable agency, through the same API the app uses.
 //   pnpm dev          (in one terminal)
 //   pnpm seed         (in another), then sign in as demo@keep.test / keep-demo-2026
+import { stretchPassword } from "../shared/password.ts"
+
 const BASE = process.argv[2] ?? "http://localhost:8787"
 const EMAIL = "demo@keep.test"
 const PASSWORD = "keep-demo-2026"
@@ -18,7 +20,7 @@ async function api(method, path, body) {
 }
 const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
 
-await api("POST", "/auth/signup", { name: "Thandi Mokoena", email: EMAIL, password: PASSWORD, workspace: "Northlight Studio", currency: "ZAR", timezone: "Africa/Johannesburg" })
+await api("POST", "/auth/signup", { name: "Thandi Mokoena", email: EMAIL, password: await stretchPassword(EMAIL, PASSWORD), workspace: "Northlight Studio", currency: "ZAR", timezone: "Africa/Johannesburg" })
 const { categories } = await api("GET", "/catalog")
 const category = (kind, start) => categories.find((c) => c.kind === kind && c.name.toLowerCase().startsWith(start.toLowerCase()))?.id ?? categories.find((c) => c.kind === kind).id
 const location = {}

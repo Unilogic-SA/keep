@@ -1,9 +1,10 @@
+import { stretchPassword } from "@shared/password"
 import { loginSchema } from "@shared/schemas"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Button } from "@/components/ui/button"
 import { Field, FormError, Input, PasswordInput } from "@/components/ui/field"
 import { AuthLayout, textLink } from "@/features/auth-layout"
-import { enter } from "@/features/session"
+import { enter, useSkipIfSignedIn } from "@/features/session"
 import { api } from "@/lib/api"
 import { useForm } from "@/lib/form"
 
@@ -14,8 +15,9 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const { next } = Route.useSearch()
+  useSkipIfSignedIn(next)
   const form = useForm(loginSchema, { email: "", password: "" }, async (data) => {
-    await api("POST", "/auth/login", data)
+    await api("POST", "/auth/login", { ...data, password: await stretchPassword(data.email, data.password) })
     enter(next)
   })
   return (

@@ -79,14 +79,14 @@ function Subscriptions() {
           const home = s.currency === org.currency ? null : inHome(s, s.costCents)
           const owner = catalog.member.get(s.ownerId ?? "")
           return (
-            <button key={s.id} type="button" role="row" onClick={() => set({ id: s.id })} className={cn("grid min-h-15 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b px-2 py-2 text-left hover:bg-muted/60", COLUMNS)}>
-              <span role="cell" className="min-w-0"><span className="flex items-center gap-2"><span className="truncate font-medium">{s.name}</span>{s.status !== "active" && <SubscriptionStatusBadge status={s.status} />}</span>{s.team && <span className="block truncate text-[13px] text-muted-foreground">{s.team}</span>}</span>
+            <div key={s.id} role="row" className={cn("relative grid min-h-15 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b px-2 py-2 text-left hover:bg-muted/60", COLUMNS)}>
+              <span role="cell" className="min-w-0"><span className="flex items-center gap-2"><button type="button" onClick={() => set({ id: s.id })} className="truncate font-medium after:absolute after:inset-0">{s.name}</button>{s.status !== "active" && <SubscriptionStatusBadge status={s.status} />}</span>{s.team && <span className="block truncate text-[13px] text-muted-foreground">{s.team}</span>}</span>
               <span role="cell" className="truncate text-[13px] max-md:hidden">{catalog.category.get(s.categoryId ?? "")?.name}</span>
               <span role="cell" className="text-right tabular-nums"><span className="block">{money(s.costCents, s.currency)}<span className="text-[13px] text-muted-foreground"> / {CYCLE[s.cycle].per}</span></span>{home !== null && <span className="block text-[13px] text-muted-foreground">about {money(home, org.currency, "round")}</span>}</span>
               <span role="cell" className="text-[13px] text-muted-foreground max-md:col-span-2 md:text-foreground">{s.status === "cancelled" || s.status === "paused" ? "" : <>{s.status === "trial" ? "Trial ends " : s.autoRenew ? "" : "Runs out "}{formatDate(date)}{daysBetween(today, date) <= 31 && <span className="text-muted-foreground max-md:hidden"> {relativeDate(date, today)}</span>}</>}</span>
               <span role="cell" className="text-[13px] tabular-nums max-md:hidden">{s.seats ? `${s.memberIds.length} of ${s.seats}` : s.memberIds.length || ""}</span>
               <span role="cell" className="flex min-w-0 items-center gap-2 text-[13px] max-md:hidden">{owner && <><Avatar name={owner.name} size="xs" /><span className="truncate">{owner.name}</span></>}</span>
-            </button>
+            </div>
           )
         })}
       </div>

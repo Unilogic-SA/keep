@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.19"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
@@ -15,7 +15,9 @@
     "deploy": "wrangler deploy",
     "db:generate": "drizzle-kit generate",
     "cf-typegen": "wrangler types worker/env.d.ts --include-runtime=true",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "reset-link": "node scripts/reset-link.mjs",
+    "postinstall": "node scripts/build.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

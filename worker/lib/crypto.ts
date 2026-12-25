@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto"
+import { timingSafeEqual } from "node:crypto"
 import { CODE_ALPHABET, CODE_LENGTH } from "../../shared/domain.ts"
 
 const ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -25,34 +25,19 @@ export async function sha256(value: string): Promise<string> {
   return Buffer.from(digest).toString("hex")
 }
 
-const N = 16384
-const R = 16
-const P = 1
-const KEY_BYTES = 64
+const seal = (key: string, salt: string) => sha256(`${salt}:${key}`)
 
-const derive = (password: string, salt: Buffer, length: number, options: ScryptOptions) =>
-  new Promise<Buffer>((resolve, reject) =>
-    scrypt(password.normalize("NFKC"), salt, length, options, (err, key) => (err ? reject(err) : resolve(key))),
-  )
-
-/** The cost is stored with the hash, so it can be raised later without breaking old passwords. */
-export async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16)
-  const key = await derive(password, salt, KEY_BYTES, { N, r: R, p: P, maxmem: 64 * 1024 * 1024 })
-  return ["scrypt", N, R, P, salt.toString("base64url"), key.toString("base64url")].join("$")
+/**
+ * `key` is what shared/password.ts made from the password: 256 bits that already cost 600,000
+ * rounds per guess. A salted hash on top is enough to stop a leaked row being used to sign in.
+ */
+export async function hashPassword(key: string): Promise<string> {
+  const salt = newToken()
+  return `k1$${salt}$${await seal(key, salt)}`
 }
 
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [scheme, n, r, p, salt, key] = stored.split("$")
-  if (scheme !== "scrypt" || !salt || !key) return false
-  const expected = Buffer.from(key, "base64url")
-  const actual = await derive(password, Buffer.from(salt, "base64url"), expected.length, {
-    N: Number(n), r: Number(r), p: Number(p), maxmem: 64 * 1024 * 1024,
-  })
-  return timingSafeEqual(actual, expected)
-}
-
-/** Spends the same time as a real check, so sign-in timing doesn't reveal which emails exist. */
-export async function burnPasswordCheck(password: string): Promise<void> {
-  await derive(password, Buffer.alloc(16), KEY_BYTES, { N, r: R, p: P, maxmem: 64 * 1024 * 1024 })
+export async function verifyPassword(key: string, stored: string): Promise<boolean> {
+  const [scheme, salt, hash] = stored.split("$")
+  if (scheme !== "k1" || !salt || !hash) return false
+  return timingSafeEqual(Buffer.from(await seal(key, salt)), Buffer.from(hash))
 }

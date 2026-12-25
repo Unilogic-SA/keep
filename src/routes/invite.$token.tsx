@@ -1,3 +1,4 @@
+import { stretchPassword } from "@shared/password"
 import { acceptInviteSchema } from "@shared/schemas"
 import { ROLE_META } from "@shared/domain"
 import type { InviteInfo } from "@shared/types"
@@ -23,8 +24,11 @@ function Invite() {
   const invite = Route.useLoaderData()
   const { token } = Route.useParams()
   const ready = invite.signedInAs === invite.email
-  const form = useForm(acceptInviteSchema, { name: invite.name, password: "" }, async (data) => {
-    await api("POST", `/auth/invite/${token}`, data)
+  const form = useForm(acceptInviteSchema.superRefine((v, ctx) => {
+    if (ready || (v.password?.length ?? 0) >= (invite.hasAccount ? 1 : 10)) return
+    ctx.addIssue({ code: "custom", path: ["password"], message: invite.hasAccount ? "Enter your password" : "Use at least 10 characters" })
+  }), { name: invite.name, password: "" }, async (data) => {
+    await api("POST", `/auth/invite/${token}`, { ...data, password: data.password ? await stretchPassword(invite.email, data.password) : undefined })
     enter("/")
   })
   return (

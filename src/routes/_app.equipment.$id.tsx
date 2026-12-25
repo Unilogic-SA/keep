@@ -127,7 +127,7 @@ function ItemPage() {
           {manage && item.activity.length > 0 && <Panel><PanelHeader title="History" /><div className="border-t p-4"><ActivityList entries={item.activity} withName={false} /></div></Panel>}
         </div>
 
-        <aside className="grid gap-5">
+        <aside aria-label="Label, photos and documents" className="grid gap-5">
           {item.code && <Panel className="flex items-center gap-4 p-4">
             <ScanCode code={item.code} className="size-26 shrink-0 border" />
             <div className="min-w-0"><p className="text-xs text-muted-foreground">Label</p><p className="font-mono text-[13px]">{formatCode(item.code)}</p>{manage && <Button asChild variant="outline" size="sm" className="mt-2.5"><Link to="/labels" search={{ ids: id }}><Printer />Print</Link></Button>}</div>

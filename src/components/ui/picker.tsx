@@ -18,7 +18,7 @@ function Options({ options, isSelected, onPick, onCreate, search, empty }: {
   return (
     <Command loop className="outline-none" filter={(value, q, keywords) => ([value, ...(keywords ?? [])].join(" ").toLowerCase().includes(q.toLowerCase()) ? 1 : 0)}>
       <Command.Input value={query} onValueChange={setQuery} autoFocus placeholder={onCreate ? "Search or add new" : "Search"}
-        className={cn("h-10 w-full border-b bg-transparent px-3.5 text-[13px] outline-none placeholder:text-muted-foreground/75", !search && "sr-only")} />
+        className={cn("h-10 w-full border-b bg-transparent px-3.5 text-[13px] outline-none placeholder:text-muted-foreground", !search && "sr-only")} />
       <Command.List className="max-h-72 overflow-y-auto overscroll-contain p-1 scrollbar-thin">
         {!onCreate && <Command.Empty className="px-3 py-6 text-center text-[13px] text-muted-foreground">{empty}</Command.Empty>}
         {options.map((o) => (
@@ -52,7 +52,7 @@ export function Picker({ value, onChange, options, placeholder = "Choose", clear
       <div className="relative min-w-0">
         <PopoverTrigger {...field} type="button" disabled={disabled} aria-label={label} className={cn(controlClass, "flex h-9 items-center gap-2 pl-3 pr-8 text-left [&_svg]:size-4 [&_svg]:shrink-0", className)}>
           {current?.icon && <span className="text-muted-foreground">{current.icon}</span>}
-          <span className={cn("min-w-0 flex-1 truncate", !current && "text-muted-foreground/75")}>{current?.label ?? placeholder}</span>
+          <span className={cn("min-w-0 flex-1 truncate", !current && "text-muted-foreground")}>{current?.label ?? placeholder}</span>
         </PopoverTrigger>
         {clearable && current && !disabled
           ? <button type="button" aria-label="Clear" onClick={() => onChange(null)} className="absolute inset-y-0 right-0 grid w-8 place-content-center text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>

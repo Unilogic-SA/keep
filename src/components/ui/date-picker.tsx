@@ -28,7 +28,7 @@ export function DatePicker({ value, onChange, min, max, placeholder = "Choose a 
       <div className="relative">
         <PopoverTrigger {...field} type="button" className={cn(controlClass, "flex h-9 items-center gap-2 px-3 text-left")}>
           <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-          <span className={cn("truncate", !value && "text-muted-foreground/75")}>{value ? formatDate(value) : placeholder}</span>
+          <span className={cn("truncate", !value && "text-muted-foreground")}>{value ? formatDate(value) : placeholder}</span>
         </PopoverTrigger>
         {clearable && value && <button type="button" aria-label="Clear date" onClick={() => onChange(null)} className="absolute inset-y-0 right-0 grid w-8 place-content-center text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>}
       </div>

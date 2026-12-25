@@ -1,10 +1,11 @@
+import { stretchPassword } from "@shared/password"
 import { signupSchema } from "@shared/schemas"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Button } from "@/components/ui/button"
 import { Field, FormError, Input, PasswordInput } from "@/components/ui/field"
 import { Picker } from "@/components/ui/picker"
 import { AuthLayout, textLink } from "@/features/auth-layout"
-import { enter } from "@/features/session"
+import { enter, useSkipIfSignedIn } from "@/features/session"
 import { api } from "@/lib/api"
 import { useForm } from "@/lib/form"
 import { currencyOptions, guessCurrency, timezone } from "@/lib/locale"
@@ -12,8 +13,9 @@ import { currencyOptions, guessCurrency, timezone } from "@/lib/locale"
 export const Route = createFileRoute("/signup")({ component: Signup })
 
 function Signup() {
+  useSkipIfSignedIn()
   const form = useForm(signupSchema, { workspace: "", name: "", email: "", password: "", currency: guessCurrency(), timezone: timezone() }, async (data) => {
-    await api("POST", "/auth/signup", data)
+    await api("POST", "/auth/signup", { ...data, password: await stretchPassword(data.email, data.password) })
     enter("/")
   })
   return (

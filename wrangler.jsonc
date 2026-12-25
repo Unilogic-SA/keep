@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
 
-  // `wrangler deploy` builds the client first, so the deploy command is all CI needs.
+  // Builds the client before `wrangler deploy`. Workers Builds skips this; see scripts/build.mjs.
   "build": { "command": "node scripts/build.mjs" },
 
   "assets": {
@@ -15,14 +15,14 @@
     "run_worker_first": ["/api/*"]
   },
 
-  // The API makes several D1 round trips per request, so run it beside the database.
-  "placement": { "region": "aws:eu-west-1" },
+  // The database lives in Amsterdam. The API makes several round trips to it per request, so run it nearby.
+  "placement": { "region": "aws:eu-central-1" },
 
   "workers_dev": true,
   "preview_urls": false,
 
   "d1_databases": [
-    { "binding": "DB", "database_name": "keep-db", "database_id": "keep-db", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "keep-db", "database_id": "26aba0db-9737-40f1-bfa8-daf1607e9ef4", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "keep-files" }],
 

@@ -1,10 +1,17 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env } from "cloudflare:workers"
 import worker from "../worker/index.ts"
+import { sha256 } from "../worker/lib/crypto.ts"
 
 const ORIGIN = "https://keep.test"
 let ip = 0
 type Json = Record<string, any>
+
+const withKeys = async (body: Json) => {
+  const out = { ...body }
+  for (const field of ["password", "current"]) if (out[field]) out[field] = await sha256(out[field])
+  return out
+}
 
 /** A browser with its own cookie jar. Each request gets its own IP so rate limits don't leak between tests. */
 export class Client {
@@ -12,8 +19,10 @@ export class Client {
   ip?: string
   async request(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
     const isForm = body instanceof FormData
+    // Browsers send a stretched password. Any 64 hex digits will do here, and the real 600,000 rounds would only be slow.
+    if (body && !isForm && /^\/(auth|me\/password)/.test(path)) body = await withKeys(body as Json)
     const request = new Request(`${ORIGIN}/api${path}`, {
-      method, body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
+      method, body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
       headers: { origin: ORIGIN, "cf-connecting-ip": this.ip ?? `10.0.${++ip >> 8}.${ip & 255}`, ...(this.cookie ? { cookie: this.cookie } : {}), ...(isForm || body === undefined ? {} : { "content-type": "application/json" }), ...headers },
     })
     const ctx = createExecutionContext()

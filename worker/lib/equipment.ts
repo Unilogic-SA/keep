@@ -25,6 +25,25 @@ export function redact<T extends EquipmentRow>(c: Ctx, row: T): T {
     : { ...row, purchasedOn: null, priceCents: null, warrantyUntil: null, nextServiceOn: null, vendor: null, receiptUrl: null, serviceIntervalMonths: null }
 }
 
+const COST_COLUMNS = ["purchasedOn", "priceCents", "warrantyUntil", "nextServiceOn"]
+
+/**
+ * The whole equipment list as JSON text, written by the database 500 items at a time. Building
+ * it here instead would cost thousands of rows' worth of the few milliseconds a request may use.
+ */
+export async function equipmentListJson(c: Ctx): Promise<string> {
+  const { db, org } = c.var
+  const costs = allow(c, "equipment.costs")
+  const fields = Object.entries(equipmentColumns).map(([key, column], i) =>
+    sql`${sql.raw(`'${i ? "," : "{"}"${key}":' ||`)} ${!costs && COST_COLUMNS.includes(key) ? sql.raw("'null'") : sql`json_quote(${column})`}`)
+  const chunks = await db.all<{ json: string }>(sql`
+    select group_concat(item, ',') as json from (
+      select ${sql.join(fields, sql` || `)} || '}' as item, row_number() over (order by ${equipment.name} collate nocase, ${equipment.assetTag}) as n
+      from ${equipment} where ${equipment.orgId} = ${org.id}
+    ) group by (n - 1) / 500`)
+  return `[${chunks.map((chunk) => chunk.json).join(",")}]`
+}
+
 /** Takes the next free asset tags, stepping over any that were typed in by hand. */
 export async function reserveAssetTags(db: Db, org: Org, count: number): Promise<string[]> {
   const free: string[] = []

@@ -2,16 +2,16 @@ import { and, count, eq, gt, isNull, ne } from "drizzle-orm"
 import { Hono } from "hono"
 import { DEFAULT_EQUIPMENT_CATEGORIES, DEFAULT_SUBSCRIPTION_CATEGORIES, type Role } from "../../shared/domain.ts"
 import {
-  acceptInviteSchema, changePasswordSchema, forgotSchema, loginSchema, newPasswordSchema, profileSchema, resetSchema, signupSchema,
+  acceptInviteRequest, changePasswordRequest, forgotSchema, loginRequest, profileSchema, resetRequest, signupRequest,
   workspaceCreateSchema,
 } from "../../shared/schemas.ts"
 import type { InviteInfo, Me, SessionInfo } from "../../shared/types.ts"
 import {
   activity, batch, categories, type Db, insertMany, members, notifications, orgs, passwordResets, requests, sessions, type Statement, users,
 } from "../db/index.ts"
-import { burnPasswordCheck, hashPassword, newId, newToken, sha256, verifyPassword } from "../lib/crypto.ts"
+import { hashPassword, newId, newToken, sha256, verifyPassword } from "../lib/crypto.ts"
 import { emailEnabled, sendEmail } from "../lib/email.ts"
-import { allow, ApiError, type AppEnv, body, clientIp, type Ctx, isUniqueViolation, parse, rateLimit } from "../lib/http.ts"
+import { allow, ApiError, type AppEnv, body, clientIp, type Ctx, isUniqueViolation, rateLimit } from "../lib/http.ts"
 import { endSession, hydrateOrg, requireUser, startSession } from "../lib/session.ts"
 
 const RESET_LIFETIME = 60 * 60_000
@@ -81,7 +81,7 @@ async function findInvite(c: Ctx, token: string) {
 
 export const authRoutes = new Hono<AppEnv>()
   .post("/signup", async (c) => {
-    const input = await body(c, signupSchema)
+    const input = await body(c, signupRequest)
     await limitAuth(c, "signup")
     const { db } = c.var
     const user = { id: newId(), name: input.name, email: input.email }
@@ -99,13 +99,12 @@ export const authRoutes = new Hono<AppEnv>()
   })
 
   .post("/login", async (c) => {
-    const input = await body(c, loginSchema)
+    const input = await body(c, loginRequest)
     await limitAuth(c, "login")
     // Also by account, so many addresses can't share the work of guessing one password.
     await rateLimit(c.env.AUTH_LIMITER, `login:${input.email}`)
     const [user] = await c.var.db.select().from(users).where(eq(users.email, input.email))
-    const valid = user ? await verifyPassword(input.password, user.passwordHash) : (await burnPasswordCheck(input.password), false)
-    if (!user || !valid) throw new ApiError(401, "That email and password don't match.")
+    if (!user || !(await verifyPassword(input.password, user.passwordHash))) throw new ApiError(401, "That email and password don't match.")
     await startSession(c, user.id, null)
     return c.json({ ok: true })
   })
@@ -135,8 +134,17 @@ export const authRoutes = new Hono<AppEnv>()
     return c.json({ emailEnabled: emailEnabled(c.env) })
   })
 
+  /** Whose link this is. The browser needs the email to stretch the new password. */
+  .get("/reset/:token", async (c) => {
+    await limitAuth(c, "reset")
+    const [row] = await c.var.db.select({ email: users.email }).from(passwordResets).innerJoin(users, eq(users.id, passwordResets.userId))
+      .where(and(eq(passwordResets.id, await sha256(c.req.param("token"))), gt(passwordResets.expiresAt, Date.now())))
+    if (!row) throw new ApiError(404, "This reset link has expired or was already used. Request a new one.")
+    return c.json(row)
+  })
+
   .post("/reset", async (c) => {
-    const input = await body(c, resetSchema)
+    const input = await body(c, resetRequest)
     await limitAuth(c, "reset")
     const { db } = c.var
     // Deleting the row is what claims the link, so it can't be used twice even by two requests at once.
@@ -163,7 +171,7 @@ export const authRoutes = new Hono<AppEnv>()
   })
 
   .post("/invite/:token", async (c) => {
-    const input = await body(c, acceptInviteSchema)
+    const input = await body(c, acceptInviteRequest)
     await limitAuth(c, "invite")
     const { db } = c.var
     const { member, org } = await findInvite(c, c.req.param("token"))
@@ -187,11 +195,11 @@ export const authRoutes = new Hono<AppEnv>()
       userId = account.id
       await db.batch([join(userId), joined])
     } else {
-      const { password } = parse(newPasswordSchema, { password: input.password ?? "" })
+      if (!input.password) throw new ApiError(422, "Choose a password first.", { password: "Use at least 10 characters" })
       userId = newId()
       const name = input.name || member.name
       await batch(db, [
-        db.insert(users).values({ id: userId, name, email, passwordHash: await hashPassword(password), createdAt: Date.now() }),
+        db.insert(users).values({ id: userId, name, email, passwordHash: await hashPassword(input.password), createdAt: Date.now() }),
         join(userId), db.update(members).set({ name }).where(eq(members.id, member.id)), joined,
       ])
     }
@@ -220,7 +228,7 @@ export const meRoutes = new Hono<AppEnv>()
   })
 
   .post("/password", async (c) => {
-    const input = await body(c, changePasswordSchema)
+    const input = await body(c, changePasswordRequest)
     await limitAuth(c, "password")
     const { db, user, sessionId } = c.var
     const [row] = await db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, user.id))

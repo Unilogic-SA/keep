@@ -69,7 +69,7 @@ export function Palette() {
     <Command.Dialog open={open} onOpenChange={setOpen} shouldFilter={false} loop label="Search Keep"
       overlayClassName="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0"
       contentClassName="fixed inset-x-2 top-2 z-50 overflow-hidden rounded-xl bg-raised shadow-pop outline-none duration-100 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 sm:inset-x-auto sm:left-1/2 sm:top-[14vh] sm:w-[38rem] sm:-translate-x-1/2">
-      <Command.Input value={query} onValueChange={setQuery} placeholder="Search equipment, people and requests, or type what you want to do" className="h-13 w-full border-b bg-transparent px-4.5 text-[15px] outline-none placeholder:text-muted-foreground/75" />
+      <Command.Input value={query} onValueChange={setQuery} placeholder="Search equipment, people and requests, or type what you want to do" className="h-13 w-full border-b bg-transparent px-4.5 text-[15px] outline-none placeholder:text-muted-foreground" />
       <Command.List className="max-h-[min(26rem,65dvh)] overflow-y-auto overscroll-contain p-1.5 scrollbar-thin">
         <Command.Empty className="px-4 py-10 text-center text-sm text-muted-foreground">Nothing matches “{query}”.</Command.Empty>
         {code && <Command.Item value={`code-${code}`} className={item} onSelect={go(() => navigate({ to: "/s/$code", params: { code } }))}><ScanLine className="text-muted-foreground" />Open label {code}</Command.Item>}

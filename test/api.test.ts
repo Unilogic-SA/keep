@@ -53,7 +53,9 @@ describe("accounts", () => {
     const person = await join(owner, "member")
     const { url } = await owner.ok("POST", `/people/${person.id}/reset-link`)
     const token = new URL(url).searchParams.get("token")
+    expect(await new Client().ok("GET", `/auth/reset/${token}`)).toEqual({ email: person.email })
     await new Client().ok("POST", "/auth/reset", { token, password: "a brand new one" })
+    await new Client().fails(404, "GET", `/auth/reset/${token}`)
     await person.client.fails(401, "GET", "/me")
     const again = await new Client().request("POST", "/auth/reset", { token, password: "a brand new one" })
     expect(again.ok).toBe(false)
@@ -152,6 +154,20 @@ describe("roles", () => {
 })
 
 describe("equipment", () => {
+  it("lists every item with the same values as its own page, in name order", async () => {
+    const { client, memberId } = await workspace()
+    const tricky = await addItem(client, { name: `a "quoted" \\ 7", naïve 📷\nline`, brand: "O'Neil", priceCents: 1099, purchasedOn: today, serial: "1" })
+    await client.ok("POST", "/equipment/checkout", { ids: [tricky], memberId, dueOn: day(2) })
+    await client.ok("POST", "/equipment", { name: "Battery", quantity: 100 })
+    for (const name of ["C", "D", "E", "F", "Z"]) await client.ok("POST", "/equipment", { name, quantity: 100 })
+    const list = await client.ok<any[]>("GET", "/equipment")
+    expect(list).toHaveLength(601)
+    expect(list.map((i) => i.name[0].toLowerCase())).toEqual(list.map((i) => i.name[0].toLowerCase()).sort())
+    const detail = await client.ok("GET", `/equipment/${tricky}`)
+    for (const [key, value] of Object.entries(list[0])) expect(detail[key], key).toEqual(value)
+    expect(list[0]).toMatchObject({ id: tricky, status: "out", holderId: memberId, serial: "1", priceCents: 1099, locationId: null })
+    expect(await (await workspace()).client.ok("GET", "/equipment")).toEqual([])
+  })
   let owner: Client, memberId: string
   beforeAll(async () => { ({ client: owner, memberId } = await workspace("Gear")) })
 
