@@ -115,6 +115,8 @@ export type AttentionItem = {
 }
 export type Dashboard = {
   counts: Record<EquipmentStatus, number>
+  /** Of the available items, how many are marked broken. */
+  brokenOnShelf: number
   mine: { equipment: EquipmentRow[]; requests: RequestRow[]; bookings: BookingInfo[] }
   attention: AttentionItem[]
   upcomingBookings: BookingInfo[]

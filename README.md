@@ -62,7 +62,7 @@ pnpm reset-link you@agency.com https://your-keep-address
 ### Cloudflare's free plan
 
 Keep is built to fit it. The limits you'd meet first are 100,000 requests and 5 million database
-rows read a day. Every visit to the equipment list reads each item about once, so a busy team with
+rows read a day. Loading the equipment list reads a few rows for every item, so a busy team with
 thousands of items should be on Workers Paid.
 
 ## How it's put together

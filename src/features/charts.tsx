@@ -74,12 +74,12 @@ const FILL: Record<EquipmentStatus, string> = { available: "bg-good", out: "bg-b
 const VIEW: Record<EquipmentStatus, string> = { available: "available", out: "out", repair: "repair", lost: "lost", retired: "retired" }
 
 /** Where everything is right now. The legend doubles as links into the list. */
-export function StatusBar({ counts }: { counts: Record<EquipmentStatus, number> }) {
+export function StatusBar({ counts, broken }: { counts: Record<EquipmentStatus, number>; broken: number }) {
   const parts = (["available", "out", "repair", "lost"] as const).map((s) => ({ status: s, n: counts[s] }))
   const total = parts.reduce((n, p) => n + p.n, 0)
   return (
     <div>
-      <p className="text-3xl font-semibold tracking-tight tabular-nums">{total.toLocaleString()}<span className="ml-2 text-sm font-normal tracking-normal text-muted-foreground">{total === 1 ? "item" : "items"}{counts.available > 0 && `, ${Math.round((counts.available / total) * 100)}% ready to use`}</span></p>
+      <p className="text-3xl font-semibold tracking-tight tabular-nums">{total.toLocaleString()}<span className="ml-2 text-sm font-normal tracking-normal text-muted-foreground">{total === 1 ? "item" : "items"}{counts.available > broken && `, ${Math.round(((counts.available - broken) / total) * 100)}% ready to use`}</span></p>
       <div className="mt-4 flex h-3 gap-0.5" role="img" aria-label={parts.map((p) => `${plural(p.n, "item")} ${EQUIPMENT_STATUS[p.status].label.toLowerCase()}`).join(", ")}>
         {parts.filter((p) => p.n).map((p) => <div key={p.status} className={cn("min-w-1 first:rounded-l-[4px] last:rounded-r-[4px]", FILL[p.status])} style={{ flex: p.n }} />)}
       </div>

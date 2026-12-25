@@ -20,7 +20,7 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
   const soon = addDays(today, 30)
 
   const [totals, mine, myRequests, log, stock, plans, flagged, waiting] = await Promise.all([
-    db.select({ status: equipment.status, n: sql<number>`count(*)` }).from(equipment).where(eq(equipment.orgId, org.id)).groupBy(equipment.status),
+    db.select({ status: equipment.status, n: sql<number>`count(*)`, broken: sql<number>`sum(${equipment.condition} = 'broken')` }).from(equipment).where(eq(equipment.orgId, org.id)).groupBy(equipment.status),
     db.select(equipmentColumns).from(equipment).where(and(eq(equipment.orgId, org.id), eq(equipment.holderId, member.id))).orderBy(sql`${equipment.dueOn} is null`, equipment.dueOn),
     db.select(requestColumns).from(requests).leftJoin(equipment, eq(equipment.id, requests.equipmentId))
       .where(and(eq(requests.orgId, org.id), eq(requests.requesterId, member.id), isNull(requests.closedAt))).orderBy(desc(requests.updatedAt)).limit(10),
@@ -79,6 +79,7 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
   }
 
   return c.json({
+    brokenOnShelf: totals.find((t) => t.status === "available")?.broken ?? 0,
     counts: Object.fromEntries(EQUIPMENT_STATUSES.map((s) => [s, totals.find((t) => t.status === s)?.n ?? 0])) as Record<EquipmentStatus, number>,
     mine: { equipment: mine.map((e) => redact(c, e)), requests: myRequests, bookings: active.filter((b) => b.memberId === member.id) },
     attention, upcomingBookings: manage ? active : [], activity: log,

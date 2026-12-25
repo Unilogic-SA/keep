@@ -49,7 +49,7 @@ function ManagerHome({ data }: { data: Dashboard }) {
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
       <Setup data={data} total={total} />
       <div className="grid min-w-0 grid-cols-1 gap-5">
-        {total > 0 && <Panel className="p-5"><StatusBar counts={data.counts} /></Panel>}
+        {total > 0 && <Panel className="p-5"><StatusBar counts={data.counts} broken={data.brokenOnShelf} /></Panel>}
         {total > 0 && <Attention items={data.attention} />}
         {spend && spend.active > 0 && (
           <Panel>
