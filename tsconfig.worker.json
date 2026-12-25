@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "composite": true, "noEmit": true, "tsBuildInfoFile": "node_modules/.tmp/worker.tsbuildinfo",
+    "target": "ES2024", "lib": ["ES2024"], "module": "ESNext", "moduleResolution": "bundler",
+    "strict": true, "noUncheckedIndexedAccess": true, "noUnusedLocals": true, "noUnusedParameters": true,
+    "skipLibCheck": true, "isolatedModules": true, "allowImportingTsExtensions": true,
+    "types": ["node", "@cloudflare/vitest-plugin/types"], "paths": { "@shared/*": ["./shared/*"] }
+  },
+  "include": ["worker", "shared", "test"]
+}
