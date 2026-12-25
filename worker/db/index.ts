@@ -3,13 +3,14 @@ import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1"
 import type { BatchItem } from "drizzle-orm/batch"
 import type { SQLiteTable } from "drizzle-orm/sqlite-core"
 import init from "../../migrations/0000_init.sql"
-import * as schema from "./schema.ts"
 
 export * from "./schema.ts"
-export type Db = DrizzleD1Database<typeof schema> & { $client: D1Database }
+export type Db = DrizzleD1Database & { $client: D1Database }
 export type Statement = BatchItem<"sqlite">
 
-export const connect = (env: Env): Db => drizzle(env.DB, { schema })
+let db: Db | undefined
+/** One client per isolate. It holds no state from any request, only the binding. */
+export const connect = (env: Env): Db => (db ??= drizzle(env.DB))
 
 /**
  * Runs writes in one round trip and one transaction: all of them apply, or none do.

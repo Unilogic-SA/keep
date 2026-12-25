@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm"
 import { Hono } from "hono"
-import { z } from "zod"
+import * as z from "zod"
 import { DEFAULT_ORG_SETTINGS } from "../../shared/schemas.ts"
 import { categorySchema, kitSchema, locationSchema, orgUpdateSchema } from "../../shared/schemas.ts"
 import type { Catalog } from "../../shared/types.ts"

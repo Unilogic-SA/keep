@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useRef, useState } from "react"
-import type { z } from "zod"
+import type * as z from "zod"
 import { ApiError, messageOf } from "./api"
 
 /** Validates with the same schema the Worker uses, and puts the Worker's own complaints on the right fields. */

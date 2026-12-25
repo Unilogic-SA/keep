@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono"
-import type { z } from "zod"
+import type * as z from "zod"
 import { can, type Permission } from "../../shared/domain.ts"
 import type { OrgSettings } from "../../shared/schemas.ts"
 import type { Db, members, orgs, users } from "../db/index.ts"

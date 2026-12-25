@@ -8,6 +8,10 @@
   // Builds the client before `wrangler deploy`. Workers Builds skips this; see scripts/build.mjs.
   "build": { "command": "node scripts/build.mjs" },
 
+  // Less code to load means less of each request's processing time spent on it. The maps keep errors readable.
+  "minify": true,
+  "upload_source_maps": true,
+
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",

@@ -1,6 +1,6 @@
 import { and, desc, eq, ne } from "drizzle-orm"
 import { Hono } from "hono"
-import { z } from "zod"
+import * as z from "zod"
 import type { FileInfo } from "../../shared/types.ts"
 import { equipment, files, orgs, requests, subscriptions } from "../db/index.ts"
 import { MAX_FILE, purge, serveFile, storeFile } from "../lib/files.ts"
