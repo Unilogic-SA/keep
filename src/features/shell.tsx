@@ -1,6 +1,6 @@
 import type { Me } from "@shared/types"
 import { parseScan } from "@shared/domain"
-import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
+import { Link, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router"
 import { Check, ChevronsUpDown, House, Inbox, LogOut, Menu as MenuIcon, Monitor, Moon, Package, Plus, ScanLine, Search, Sun } from "lucide-react"
 import { Fragment, useEffect, useState } from "react"
 import { Mark, Wordmark } from "@/components/brand"
@@ -132,7 +132,13 @@ export function Shell() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const [onScan] = useState(() => (code: string) => (wedgeHandler ? wedgeHandler(code) : void navigate({ to: "/s/$code", params: { code } })))
+  const router = useRouter()
+  const [onScan] = useState(() => (code: string) => {
+    const act = () => (wedgeHandler ? wedgeHandler(code) : void navigate({ to: "/s/$code", params: { code } }))
+    if (router.state.status !== "pending") return act()
+    // The next page decides what a scan means, so one that arrives while it's loading waits for it.
+    const stop = router.subscribe("onResolved", () => { stop(); setTimeout(act) })
+  })
   useKeyboard(onScan)
 
   useEffect(() => { closeAllDialogs(); setMenuOpen(false) }, [path])
