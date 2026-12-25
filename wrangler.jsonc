@@ -19,7 +19,7 @@
   "placement": { "region": "aws:eu-central-1" },
 
   "workers_dev": true,
-  "preview_urls": false,
+  "preview_urls": true,
 
   "d1_databases": [
     { "binding": "DB", "database_name": "keep-db", "database_id": "26aba0db-9737-40f1-bfa8-daf1607e9ef4", "migrations_dir": "migrations" }
@@ -32,6 +32,21 @@
     // Anonymous requests filed from a scanned label, keyed by IP.
     { "name": "PUBLIC_LIMITER", "namespace_id": "71002", "simple": { "limit": 10, "period": 60 } }
   ],
+
+  // Every branch other than main gets its own address, sharing this test database and bucket.
+  // Nothing done there can reach real data.
+  "previews": {
+    "d1_databases": [
+      { "binding": "DB", "database_name": "keep-preview-db", "database_id": "fcb92059-85e6-4124-9d39-45b234e448b9" }
+    ],
+    "r2_buckets": [{ "binding": "FILES", "bucket_name": "keep-preview-files" }],
+    "ratelimits": [
+      { "name": "AUTH_LIMITER", "namespace_id": "71003", "simple": { "limit": 12, "period": 60 } },
+      { "name": "PUBLIC_LIMITER", "namespace_id": "71004", "simple": { "limit": 10, "period": 60 } }
+    ],
+    "placement": { "region": "aws:eu-central-1" },
+    "observability": { "enabled": true }
+  },
 
   // Renewal, overdue, warranty and service reminders: 05:00 UTC, 07:00 in Johannesburg.
   "triggers": { "crons": ["0 5 * * *"] },

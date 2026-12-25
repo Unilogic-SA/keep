@@ -29,7 +29,8 @@ Local data lives in `.wrangler/`. Nothing touches Cloudflare.
 
 Keep is one Cloudflare Worker with a D1 database and an R2 bucket, all named in `wrangler.jsonc`.
 Pushing to the branch connected in Workers Builds deploys it, with the deploy command
-`npx wrangler deploy` and no build command. From your own machine, run `pnpm run deploy`.
+`npx wrangler deploy` and no build command. Other branches get a preview with its own test
+database and bucket, so trying something out never touches real data. From your own machine, run `pnpm run deploy`.
 
 The database updates itself on the first request after a deploy.
 
