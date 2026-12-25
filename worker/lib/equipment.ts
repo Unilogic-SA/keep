@@ -80,6 +80,8 @@ export async function loadItems(c: Ctx, ids: string[]): Promise<EquipmentRecord[
 /** Everything that stops these items being used between two dates, inclusive. */
 export async function findConflicts(
   db: Db, orgId: string, today: string, ids: string[], from: string, to: string, ignoreBookingId?: string,
+  /** The items are being taken from whoever has them, so being out is no obstacle. */
+  moving = false,
 ): Promise<Conflict[]> {
   const [items, booked] = await Promise.all([
     db.select({
@@ -104,7 +106,7 @@ export async function findConflicts(
     if (item.status === "available" && item.condition === "broken") add("Marked as broken")
     // An overdue item is still out today, whatever its due date says.
     const backOn = item.dueOn && item.dueOn < today ? today : item.dueOn
-    if (item.status === "out" && !(ignoreBookingId && item.bookingId === ignoreBookingId) && (!backOn || backOn >= from)) {
+    if (item.status === "out" && !moving && !(ignoreBookingId && item.bookingId === ignoreBookingId) && (!backOn || backOn >= from)) {
       add(item.dueOn ? `Out with ${item.holder ?? "someone"} until ${shortDay(item.dueOn)}` : `Assigned to ${item.holder ?? "someone"}`)
     }
     for (const b of booked) {
@@ -133,6 +135,14 @@ export function checkoutStatements(
     db.update(equipment).set({ status: "out", holderId: to.id, dueOn: details.dueOn, updatedAt: now })
       .where(and(eq(equipment.orgId, orgId), inList(equipment.id, items.map((i) => i.id)))),
   ]
+}
+
+/** Open checkouts for items that are created already in someone's hands. */
+export function assignedFromStart(db: Db, orgId: string, rows: { id: string; holderId?: string | null }[], names: Map<string, string>): Statement[] {
+  const now = Date.now()
+  return insertMany(db, checkouts, rows.filter((r) => r.holderId).map((r) => ({
+    id: newId(), orgId, equipmentId: r.id, memberId: r.holderId!, memberName: names.get(r.holderId!) ?? "Someone", outAt: now,
+  })))
 }
 
 /** Closes any open checkout and clears the holder. `status` is where the items end up. */

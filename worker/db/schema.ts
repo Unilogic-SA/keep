@@ -64,6 +64,8 @@ export const members = sqliteTable("members", {
   email: text("email"),
   title: text("title"),
   team: text("team"),
+  phone: text("phone"),
+  startedOn: text("started_on"),
   role: text("role").$type<Role>().notNull().default("member"),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   notifyEmail: integer("notify_email", { mode: "boolean" }).notNull().default(true),

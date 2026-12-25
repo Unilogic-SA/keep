@@ -1,17 +1,17 @@
-import { and, desc, eq, ne } from "drizzle-orm"
+import { and, desc, eq, isNull, ne } from "drizzle-orm"
 import { Hono } from "hono"
 import { shortDay } from "../../shared/domain.ts"
 import {
-  checkoutSchema, equipmentBulkSchema, equipmentCreateSchema, equipmentUpdateSchema, idsSchema, importSchema, isoDate, returnSchema,
+  checkoutSchema, dueSchema, equipmentBulkSchema, equipmentCreateSchema, equipmentUpdateSchema, idsSchema, importSchema, isoDate, returnSchema,
 } from "../../shared/schemas.ts"
 import type { Conflict, EquipmentDetail } from "../../shared/types.ts"
 import {
-  activity, batch, bookingItems, bookings, categories, checkouts, equipment, files, inList, insertMany, locations, maintenance, requests,
+  activity, batch, bookingItems, bookings, categories, checkouts, equipment, files, inList, insertMany, locations, maintenance, members, requests,
   type Statement, tags,
 } from "../db/index.ts"
 import { newCode, newId } from "../lib/crypto.ts"
 import {
-  checkoutStatements, equipmentColumns, equipmentListJson, FAR_FUTURE, findConflicts, insertEquipment, loadBookings, loadItems, loadMaintenance, redact,
+  assignedFromStart, checkoutStatements, equipmentColumns, equipmentListJson, FAR_FUTURE, findConflicts, insertEquipment, loadBookings, loadItems, loadMaintenance, redact,
   reserveAssetTags, returnStatements,
 } from "../lib/equipment.ts"
 import { deleteFilesFor } from "../lib/files.ts"
@@ -29,7 +29,7 @@ async function commitCustody(c: Ctx, statements: Statement[]) {
   try {
     await batch(c.var.db, statements)
   } catch (error) {
-    if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just checked one of those items out. Refresh and try again.")
+    if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just took one of those items. Refresh and try again.")
     throw error
   }
 }
@@ -41,19 +41,27 @@ export const equipmentRoutes = new Hono<AppEnv>()
   .get("/", async (c) => c.body(await equipmentListJson(c), 200, { "content-type": "application/json" }))
 
   .post("/", need("equipment.manage"), async (c) => {
-    const { quantity, assetTag, ...input } = await body(c, equipmentCreateSchema)
+    const { quantity, assetTag, holderId, ...input } = await body(c, equipmentCreateSchema)
     await assertOwned(c, { category: input.categoryId, location: input.locationId })
     const { db, org } = c.var
+    const person = holderId ? await getMember(c, holderId) : null
+    if (person && !person.active) throw new ApiError(422, `${person.name} has left.`, { holderId: "Choose someone who still works here" })
     if (assetTag && quantity > 1) throw new ApiError(422, "Leave the asset tag empty to add several at once.", { assetTag: "Leave empty to add several" })
     const assetTags = assetTag ? [assetTag] : await reserveAssetTags(db, org, quantity)
     // Serial numbers are unique, so copying one across a batch would only create bad data.
-    const items = assetTags.map((tag) => ({ ...input, serial: quantity > 1 ? null : input.serial, assetTag: tag }))
+    const items = assetTags.map((tag) => ({ ...input, serial: quantity > 1 ? null : input.serial, assetTag: tag, ...(person ? { holderId: person.id, status: "out" as const } : {}) }))
     const { ids, rows, statements } = insertEquipment(db, org.id, items)
     try {
-      await batch(db, [...statements, ...logItems(c, rows, "created")])
+      await batch(db, [
+        ...statements, ...logItems(c, rows, "created"),
+        ...(person ? [...assignedFromStart(db, org.id, rows, new Map([[person.id, person.name]])), ...logItems(c, rows, "checked_out", { to: person.name })] : []),
+      ])
     } catch (error) {
       if (isUniqueViolation(error, "equipment.asset_tag")) throw TAG_TAKEN()
       throw error
+    }
+    if (person) {
+      notifyLater(c, [person.id], { kind: "checkout", title: `${ids.length === 1 ? rows[0]!.name : count(ids.length)} ${ids.length === 1 ? "is" : "are"} yours to use`, link: ids.length === 1 ? `/equipment/${ids[0]}` : "/" })
     }
     return c.json({ ids }, 201)
   })
@@ -61,9 +69,10 @@ export const equipmentRoutes = new Hono<AppEnv>()
   .post("/import", need("equipment.manage"), async (c) => {
     const { rows } = await body(c, importSchema)
     const { db, org } = c.var
-    const [cats, locs] = await Promise.all([
+    const [cats, locs, team] = await Promise.all([
       db.select().from(categories).where(and(eq(categories.orgId, org.id), eq(categories.kind, "equipment"))),
       db.select().from(locations).where(eq(locations.orgId, org.id)),
+      db.select({ id: members.id, name: members.name, email: members.email, active: members.active }).from(members).where(eq(members.orgId, org.id)),
     ])
     const typed = rows.map((r) => r.assetTag).filter((t): t is string => Boolean(t))
     const repeated = typed.find((t, i) => typed.indexOf(t) !== i)
@@ -87,19 +96,37 @@ export const equipmentRoutes = new Hono<AppEnv>()
       }
       return map.get(key)!
     }
+    // People are matched by email or name. Admins can bring in new ones this way; a manager is told who's missing.
+    const personIds = new Map(team.filter((p) => p.active).flatMap((p) => [[p.name.toLowerCase(), p.id], ...(p.email ? [[p.email.toLowerCase(), p.id]] : [])] as [string, string][]))
+    const names = new Map(team.map((p) => [p.id, p.name]))
+    const strangers = [...new Map(rows.filter((r) => r.assignedTo && !personIds.has(r.assignedTo.toLowerCase())).map((r) => [r.assignedTo!.toLowerCase(), r.assignedTo!])).values()]
+    if (strangers.length && !allow(c, "people.manage")) {
+      throw new ApiError(422, `Not in Keep yet: ${strangers.slice(0, 5).join(", ")}${strangers.length > 5 ? ` and ${strangers.length - 5} more` : ""}. Ask an admin to add them, or clear that column.`)
+    }
+    const newPeople: (typeof members.$inferInsert)[] = strangers.map((who) => {
+      const isEmail = /^\S+@\S+\.\S+$/.test(who)
+      const name = (isEmail ? who.split("@")[0]!.split(/[._-]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : who).slice(0, 80)
+      const id = newId()
+      personIds.set(who.toLowerCase(), id)
+      names.set(id, name)
+      return { id, orgId: org.id, name, email: isEmail ? who.toLowerCase() : null, createdAt: Date.now() }
+    })
     const auto = await reserveAssetTags(db, org, rows.length - typed.length)
     const free = auto.filter((t) => !typed.includes(t))
     if (free.length < auto.length) free.push(...(await reserveAssetTags(db, org, auto.length - free.length)))
-    const items = rows.map(({ category, location, assetTag, ...r }) => ({
+    const items = rows.map(({ category, location, assetTag, assignedTo, ...r }) => ({
       ...r,
+      holderId: assignedTo ? personIds.get(assignedTo.toLowerCase())! : null,
+      status: assignedTo ? "out" as const : "available" as const,
       assetTag: assetTag ?? free.shift()!,
       categoryId: resolve(category, catIds, (id, name) => newCats.push({ id, orgId: org.id, kind: "equipment", name, icon: "package", sort: 100 })),
       locationId: resolve(location, locIds, (id, name) => newLocs.push({ id, orgId: org.id, name })),
     }))
-    const { ids, statements } = insertEquipment(db, org.id, items)
+    const { ids, rows: created, statements } = insertEquipment(db, org.id, items)
     try {
       await batch(db, [
-        ...insertMany(db, categories, newCats), ...insertMany(db, locations, newLocs), ...statements,
+        ...insertMany(db, categories, newCats), ...insertMany(db, locations, newLocs), ...insertMany(db, members, newPeople), ...statements,
+        ...assignedFromStart(db, org.id, created, names),
         logActivity(c, { type: "workspace", id: org.id, name: org.name }, "imported", { count: ids.length }),
       ])
     } catch (error) {
@@ -113,33 +140,63 @@ export const equipmentRoutes = new Hono<AppEnv>()
     const { ids } = await body(c, idsSchema)
     const from = parse(isoDate, c.req.query("from") ?? c.var.today)
     const to = parse(isoDate, c.req.query("to") || FAR_FUTURE)
-    return c.json(await findConflicts(c.var.db, c.var.org.id, c.var.today, ids, from, to, c.req.query("ignore")) satisfies Conflict[])
+    return c.json(await findConflicts(c.var.db, c.var.org.id, c.var.today, ids, from, to, c.req.query("ignore"), c.req.query("moving") === "1") satisfies Conflict[])
   })
 
   .post("/checkout", async (c) => {
     const input = await body(c, checkoutSchema)
     const { db, org, member, today } = c.var
     const manage = allow(c, "equipment.manage")
-    if (!manage && !org.settings.selfCheckout) throw new ApiError(403, "Self check-out is turned off here. Ask whoever looks after the equipment.")
-    if (!manage && input.memberId !== member.id) throw new ApiError(403, "You can only check equipment out to yourself.")
+    if (!manage && !org.settings.selfCheckout) throw new ApiError(403, "Borrowing without asking is turned off here. Ask whoever looks after the equipment.")
+    if (!manage && input.memberId !== member.id) throw new ApiError(403, "You can only borrow equipment for yourself.")
+    if (!manage && !input.dueOn) throw new ApiError(422, "Choose when you'll bring it back.", { dueOn: "Choose a date" })
+    const moving = manage && input.move
     if (input.dueOn && input.dueOn < today) throw new ApiError(422, "The return date is in the past.", { dueOn: "Choose today or later" })
     const items = await loadItems(c, input.ids)
-    const unavailable = items.filter((i) => i.status !== "available")
+    const unavailable = items.filter((i) => i.status !== "available" && !(moving && i.status === "out"))
     if (unavailable.length) throw new ApiError(409, `${unavailable.map((i) => i.name).slice(0, 3).join(", ")} ${unavailable.length === 1 ? "isn't" : "aren't"} available right now.`)
     const person = await getMember(c, input.memberId)
     if (!person.active) throw new ApiError(422, `${person.name} is no longer active in this workspace.`)
     if (!(manage && input.override)) {
-      const [clash] = await findConflicts(db, org.id, today, input.ids, today, input.dueOn ?? FAR_FUTURE)
+      const [clash] = await findConflicts(db, org.id, today, input.ids, today, input.dueOn ?? FAR_FUTURE, undefined, moving)
       if (clash) throw new ApiError(409, `${clash.equipmentName}: ${clash.reason}.`)
     }
+    const taken = items.filter((i) => i.status === "out")
+    const holders = [...new Set(taken.map((i) => i.holderId).filter((id): id is string => id !== null))]
+    const names = new Map(holders.length ? (await db.select({ id: members.id, name: members.name }).from(members).where(inList(members.id, holders))).map((m) => [m.id, m.name]) : [])
+    const details = { to: person.name, dueOn: input.dueOn, project: input.project }
     await commitCustody(c, [
+      ...(taken.length ? returnStatements(db, org.id, taken.map((i) => i.id), { status: "available" }) : []),
       ...checkoutStatements(db, org.id, items, person, input),
-      ...logItems(c, items, "checked_out", { to: person.name, dueOn: input.dueOn, project: input.project }),
+      ...logItems(c, items.filter((i) => i.status !== "out"), "checked_out", details),
+      ...logItems(c, taken, "moved", (i) => ({ ...details, from: names.get(i.holderId ?? "") ?? null })),
     ])
+    if (taken.length) {
+      notifyLater(c, holders.filter((id) => id !== person.id), {
+        kind: "return", title: `${taken.length === 1 ? taken[0]!.name : count(taken.length)} moved to ${person.name}`, body: "It's off your list.", link: "/",
+      })
+    }
     notifyLater(c, [person.id], {
-      kind: "checkout", title: items.length === 1 ? `${items[0]!.name} is checked out to you` : `${count(items.length)} checked out to you`,
+      kind: "checkout", title: `${items.length === 1 ? items[0]!.name : count(items.length)} ${items.length === 1 ? "is" : "are"} ${input.dueOn ? "with you" : "yours to use"}`,
       body: input.dueOn ? `Due back ${shortDay(input.dueOn)}.` : "", link: items.length === 1 ? `/equipment/${items[0]!.id}` : "/",
     })
+    return c.json({ ok: true })
+  })
+
+  /** Gives more time, or turns a loan into something they keep and back again. */
+  .post("/due", need("equipment.manage"), async (c) => {
+    const { ids, dueOn } = await body(c, dueSchema)
+    const { db, org, today } = c.var
+    if (dueOn && dueOn < today) throw new ApiError(422, "The return date is in the past.", { dueOn: "Choose today or later" })
+    const items = await loadItems(c, ids)
+    if (items.some((i) => i.status !== "out")) throw new ApiError(409, "Some of those items aren't with anyone.")
+    const [clash] = await findConflicts(db, org.id, today, ids, today, dueOn ?? FAR_FUTURE, undefined, true)
+    if (clash?.bookingId) throw new ApiError(409, `${clash.equipmentName}: ${clash.reason}.`)
+    await batch(db, [
+      db.update(checkouts).set({ dueOn }).where(and(eq(checkouts.orgId, org.id), isNull(checkouts.returnedAt), inList(checkouts.equipmentId, ids))),
+      db.update(equipment).set({ dueOn, updatedAt: Date.now() }).where(and(eq(equipment.orgId, org.id), inList(equipment.id, ids))),
+      ...logItems(c, items.filter((i) => i.dueOn !== dueOn), "due_changed", { dueOn }),
+    ])
     return c.json({ ok: true })
   })
 
@@ -147,7 +204,7 @@ export const equipmentRoutes = new Hono<AppEnv>()
     const input = await body(c, returnSchema)
     const { db, org, member } = c.var
     const items = await loadItems(c, input.ids)
-    if (!allow(c, "equipment.manage") && items.some((i) => i.holderId !== member.id)) throw new ApiError(403, "You can only return equipment that's checked out to you.")
+    if (!allow(c, "equipment.manage") && items.some((i) => i.holderId !== member.id)) throw new ApiError(403, "You can only return what's with you.")
     if (items.some((i) => i.status !== "out")) throw new ApiError(409, "Some of those items have already been returned.")
     await assertOwned(c, { location: input.locationId })
     const broken = input.condition === "broken"

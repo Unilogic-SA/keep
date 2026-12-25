@@ -189,6 +189,14 @@ export function convertCents(cents: number, from: string, to: string, rates: Rec
 /** Date-only ranges are inclusive at both ends. */
 export const rangesOverlap = (aStart: string, aEnd: string, bStart: string, bEnd: string) => aStart <= bEnd && bStart <= aEnd
 
+/** Black or white, whichever reads better on this colour (WCAG relative luminance). */
+export function inkOn(hex: string): "#ffffff" | "#0a0a0a" {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }) as [number, number, number]
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  // White wins ties up to about 4:1, because a mid-tone brand colour is almost always paired with white.
+  return 1.05 / (luminance + 0.05) >= 3.6 ? "#ffffff" : "#0a0a0a"
+}
+
 /** Label codes: no vowels and no look-alikes, so they never spell words and can be typed by hand. */
 export const CODE_ALPHABET = "23456789BCDFGHJKMNPQRSTVWXZ"
 export const CODE_LENGTH = 9

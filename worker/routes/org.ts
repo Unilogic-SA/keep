@@ -1,7 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import * as z from "zod"
-import { DEFAULT_ORG_SETTINGS } from "../../shared/schemas.ts"
 import { categorySchema, kitSchema, locationSchema, orgUpdateSchema } from "../../shared/schemas.ts"
 import type { Catalog } from "../../shared/types.ts"
 import { batch, categories, equipment, files, inList, kits, locations, members, orgs } from "../db/index.ts"
@@ -48,7 +47,7 @@ export const orgRoutes = new Hono<AppEnv>()
     const changes = diff({ ...org, ...org.settings }, { ...input, ...settings, fxOverrides: undefined })
     delete changes?.fxOverrides
     await batch(db, [
-      db.update(orgs).set({ ...input, ...(settings ? { settings: { ...DEFAULT_ORG_SETTINGS, ...settings } } : {}) }).where(eq(orgs.id, org.id)),
+      db.update(orgs).set({ ...input, ...(settings ? { settings: { ...org.settings, ...settings } } : {}) }).where(eq(orgs.id, org.id)),
       ...(changes && Object.keys(changes).length ? [logActivity(c, { type: "workspace", id: org.id, name: input.name ?? org.name }, "updated", { changes })] : []),
     ])
     return c.json({ ok: true })

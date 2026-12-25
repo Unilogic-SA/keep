@@ -2,7 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm"
 import { can, type Permission } from "../../shared/domain.ts"
 import { activity, connect, type EntityType, inList, insertMany, members, type Statement } from "../db/index.ts"
 import { newId } from "./crypto.ts"
-import { type Email, sendEmails } from "./email.ts"
+import { type Brand, brandOf, type Email, sendEmails } from "./email.ts"
 import type { Ctx } from "./http.ts"
 
 type Entity = { type: EntityType; id: string; name: string }
@@ -33,7 +33,7 @@ export function diff(before: Record<string, unknown>, after: Record<string, unkn
 }
 
 export type Notice = { kind: string; title: string; body?: string; link: string; dedupeKey?: string }
-export type Recipient = { id: string; orgId: string; email: string | null; notifyEmail: boolean }
+export type Recipient = { id: string; orgId: string; email: string | null; notifyEmail: boolean; brand?: Brand }
 
 /**
  * Puts notices in people's inboxes and emails those who want it. A notice whose
@@ -50,24 +50,24 @@ export async function deliver(env: Env, origin: string, notices: { to: Recipient
     on conflict do nothing returning id`).bind(JSON.stringify(values)).all<{ id: string }>()
   const fresh = new Set(results.map((r) => r.id))
   const byPerson = Map.groupBy(rows.filter((r) => fresh.has(r.id) && r.to.notifyEmail && r.to.email), (r) => r.to.id)
-  const footer = "Turn these emails off in Keep under Settings, Your profile."
+  const footer = "Turn these emails off in Keep under Settings, Profile."
   await sendEmails(env, [...byPerson.values()].map((list): Email => {
     const { to, notice } = list[0]!
     return list.length === 1
-      ? { to: to.email!, subject: notice.title, heading: notice.title, body: notice.body ?? "", action: { label: "Open in Keep", url: origin + notice.link }, footer }
+      ? { brand: to.brand, to: to.email!, subject: notice.title, heading: notice.title, body: notice.body ?? "", action: { label: "Open in Keep", url: origin + notice.link }, footer }
       : {
-        to: to.email!, subject: `${list.length} reminders from Keep`, heading: "Here's what needs attention",
+        brand: to.brand, to: to.email!, subject: `${list.length} reminders from ${to.brand?.name ?? "Keep"}`, heading: "Here's what needs attention",
         body: list.map((r) => [r.notice.title, r.notice.body].filter(Boolean).join("\n")).join("\n\n"), action: { label: "Open Keep", url: `${origin}/` }, footer,
       }
   }))
 }
 
-export async function notify(env: Env, origin: string, orgId: string, memberIds: Iterable<string | null>, notice: Notice): Promise<void> {
+export async function notify(env: Env, origin: string, orgId: string, memberIds: Iterable<string | null>, notice: Notice, brand?: Brand): Promise<void> {
   const ids = [...new Set([...memberIds].filter((id): id is string => Boolean(id)))]
   if (!ids.length) return
   const people = await connect(env).select({ id: members.id, orgId: members.orgId, email: members.email, notifyEmail: members.notifyEmail }).from(members)
     .where(and(eq(members.orgId, orgId), eq(members.active, true), isNotNull(members.userId), inList(members.id, ids)))
-  await deliver(env, origin, people.map((to) => ({ to, notice })))
+  await deliver(env, origin, people.map((to) => ({ to: { ...to, brand }, notice })))
 }
 
 export async function membersWho(env: Env, orgId: string, permission: Permission): Promise<string[]> {
@@ -79,10 +79,11 @@ export async function membersWho(env: Env, orgId: string, permission: Permission
 /** Notify from a request handler without holding up the response. */
 export function notifyLater(c: Ctx, to: (string | null)[] | Permission, notice: Notice): void {
   const { id: orgId } = c.var.org
+  const brand = brandOf(c.var.org)
   const self = c.var.member?.id
   const origin = new URL(c.req.url).origin
   c.executionCtx.waitUntil((async () => {
     const ids = typeof to === "string" ? await membersWho(c.env, orgId, to) : to
-    await notify(c.env, origin, orgId, ids.filter((id) => id !== self), notice)
+    await notify(c.env, origin, orgId, ids.filter((id) => id !== self), notice, brand)
   })())
 }

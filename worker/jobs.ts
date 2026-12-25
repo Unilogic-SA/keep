@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, lt, notInArray, sql } from "drizzle-orm"
 import { addDays, can, type Permission, todayIn } from "../shared/domain.ts"
 import { bookings, connect, equipment, ensureMigrated, members, meta, notifications, orgs, passwordResets, sessions, subscriptions } from "./db/index.ts"
+import { brandOf } from "./lib/email.ts"
 import { refreshRates } from "./lib/fx.ts"
 import { relativeDay, renewalToFlag } from "./lib/insights.ts"
 import { deliver, type Notice, type Recipient } from "./lib/log.ts"
@@ -44,7 +45,7 @@ export async function runDaily(env: Env, now = new Date()): Promise<{ notices: n
     const tomorrow = addDays(today, 1)
     const team = people.filter((p) => p.orgId === org.id)
     const send = (to: (string | null)[], notice: Notice) => {
-      for (const p of team) if (to.includes(p.id)) outbox.push({ to: p, notice })
+      for (const p of team) if (to.includes(p.id)) outbox.push({ to: { ...p, brand: brandOf(org) }, notice })
     }
     const who = (permission: Permission) => team.filter((p) => can(p.role, permission)).map((p) => p.id)
     const managers = who("equipment.manage")

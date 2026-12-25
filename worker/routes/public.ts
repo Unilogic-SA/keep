@@ -36,7 +36,8 @@ export const publicRoutes = new Hono<AppEnv>()
   .get("/tag/:code", async (c) => {
     const { org, item, category } = await loadTag(c)
     return c.json({
-      workspace: org.name, logo: Boolean(org.logoFileId), foundMessage: org.settings.foundMessage, acceptsRequests: org.settings.publicRequests,
+      workspace: org.name, logo: Boolean(org.logoFileId), foundMessage: org.settings.foundMessage, acceptsRequests: org.settings.publicRequests, accent: org.settings.accent,
+      contact: { phone: org.settings.phone, email: org.settings.email, website: org.settings.website },
       item: item && {
         name: item.name, assetTag: item.assetTag, icon: category?.icon ?? "package", category: category?.name ?? null, status: item.status, hasPhoto: Boolean(item.photoFileId),
       },
@@ -87,10 +88,16 @@ export const publicRoutes = new Hono<AppEnv>()
     const comments = await c.var.db.select().from(requestComments)
       .where(and(eq(requestComments.requestId, request.id), eq(requestComments.internal, false))).orderBy(asc(requestComments.createdAt))
     return c.json({
-      workspace: org.name, number: request.number, title: request.title, body: request.body, status: request.status, type: request.type, item,
+      workspace: org.name, logo: Boolean(org.logoFileId), accent: hydrateOrg(org).settings.accent, number: request.number, title: request.title, body: request.body, status: request.status, type: request.type, item,
       createdAt: request.createdAt,
       comments: comments.map((x) => ({ authorName: x.authorName, body: x.body, createdAt: x.createdAt, mine: x.memberId === null || x.memberId === request.requesterId })),
     } satisfies PublicRequest)
+  })
+
+  .get("/requests/:token/logo", async (c) => {
+    const { org } = await loadTracked(c)
+    if (!org.logoFileId) throw notFound("That logo")
+    return serveFile(c, org.id, org.logoFileId, "public, max-age=3600")
   })
 
   .post("/requests/:token/comments", async (c) => {

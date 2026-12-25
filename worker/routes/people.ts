@@ -1,14 +1,15 @@
-import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { canManageRole, type Role } from "../../shared/domain.ts"
 import { personSchema } from "../../shared/schemas.ts"
 import type { PersonDetail, PersonRow } from "../../shared/types.ts"
-import { batch, checkouts, equipment, members, sessions, subscriptions, subscriptionSeats, type Statement } from "../db/index.ts"
+import { batch, bookings, checkouts, equipment, members, requests, sessions, subscriptions, subscriptionSeats, type Statement } from "../db/index.ts"
 import { newId, newToken, sha256 } from "../lib/crypto.ts"
-import { sendEmail } from "../lib/email.ts"
-import { equipmentColumns } from "../lib/equipment.ts"
+import { brandOf, sendEmail } from "../lib/email.ts"
+import { equipmentColumns, loadBookings } from "../lib/equipment.ts"
 import { ApiError, type AppEnv, body, type Ctx, isUniqueViolation, type Member, need, notFound, patchBody } from "../lib/http.ts"
 import { diff, logActivity } from "../lib/log.ts"
+import { requestColumns } from "../lib/requests.ts"
 import { requireMember } from "../lib/session.ts"
 import { createResetLink } from "./auth.ts"
 
@@ -18,10 +19,16 @@ const emailTaken = (error: unknown): never => {
   throw error
 }
 
+/** Their few most valuable items, enough to recognise someone's setup at a glance. */
+export const holdingNames = sql<string>`(select json_group_array(name) from (select e.name from equipment e where e.holder_id = "members"."id" order by e.price_cents desc, e.name limit 3))`
+
 const rowColumns = (today: string) => ({
-  id: members.id, name: members.name, email: members.email, title: members.title, team: members.team, role: members.role, active: members.active,
+  id: members.id, name: members.name, email: members.email, title: members.title, team: members.team, phone: members.phone, startedOn: members.startedOn, role: members.role, active: members.active,
   access: sql<PersonRow["access"]>`case when ${members.userId} is not null then 'active' when ${members.inviteExpiresAt} > ${Date.now()} then 'invited' else 'none' end`,
   holding: sql<number>`(select count(*) from equipment e where e.holder_id = "members"."id")`,
+  lent: sql<number>`(select count(*) from equipment e where e.holder_id = "members"."id" and e.due_on is not null)`,
+  valueCents: sql<number>`(select coalesce(sum(e.price_cents), 0) from equipment e where e.holder_id = "members"."id")`,
+  preview: holdingNames.mapWith((v: string) => JSON.parse(v) as string[]),
   overdue: sql<number>`(select count(*) from equipment e where e.holder_id = "members"."id" and e.due_on < ${today})`,
   seats: sql<number>`(select count(*) from subscription_seats s where s.member_id = "members"."id")`,
   createdAt: members.createdAt,
@@ -52,8 +59,8 @@ async function invite(c: Ctx, person: { id: string; name: string; email: string 
   await db.update(members).set({ inviteHash: await sha256(token), inviteExpiresAt: Date.now() + INVITE_LIFETIME }).where(eq(members.id, person.id))
   const url = `${new URL(c.req.url).origin}/invite/${token}`
   const emailed = await sendEmail(c.env, {
-    to: person.email, subject: `${member.name} invited you to ${org.name} on Keep`, heading: `Join ${org.name} on Keep`,
-    body: `Hi ${person.name},\n\n${member.name} added you to ${org.name}. Keep is where the team tracks its equipment: see what you have, book what you need and report anything that breaks.`,
+    to: person.email, brand: brandOf(org), subject: `${member.name} invited you to ${org.name}`, heading: `Join ${org.name}`,
+    body: `Hi ${person.name},\n\n${member.name} added you to ${org.name}. See the equipment that's yours, book what you need for a few days, and report anything that breaks.`,
     action: { label: "Accept the invitation", url }, footer: "This link works for 14 days. If you weren't expecting it, you can ignore it.",
   })
   return { url, emailed }
@@ -80,7 +87,7 @@ export const peopleRoutes = new Hono<AppEnv>()
   .get("/:id", need("people.view"), async (c) => {
     const { db, org, today } = c.var
     const id = c.req.param("id")
-    const [[row], held, seats, history] = await Promise.all([
+    const [[row], held, seats, history, asked, trips] = await Promise.all([
       db.select(rowColumns(today)).from(members).where(and(eq(members.id, id), eq(members.orgId, org.id))),
       db.select(equipmentColumns).from(equipment).where(and(eq(equipment.orgId, org.id), eq(equipment.holderId, id))).orderBy(asc(equipment.name)),
       db.select({ id: subscriptions.id, name: subscriptions.name, status: subscriptions.status }).from(subscriptionSeats)
@@ -92,9 +99,12 @@ export const peopleRoutes = new Hono<AppEnv>()
         returnCondition: checkouts.returnCondition, returnNote: checkouts.returnNote,
       }).from(checkouts).innerJoin(equipment, eq(equipment.id, checkouts.equipmentId))
         .where(and(eq(checkouts.orgId, org.id), eq(checkouts.memberId, id))).orderBy(desc(checkouts.outAt)).limit(100),
+      db.select(requestColumns).from(requests).leftJoin(equipment, eq(equipment.id, requests.equipmentId))
+        .where(and(eq(requests.orgId, org.id), eq(requests.requesterId, id))).orderBy(desc(requests.createdAt)).limit(50),
+      loadBookings(db, and(eq(bookings.orgId, org.id), eq(bookings.memberId, id), inArray(bookings.status, ["booked", "out"]))),
     ])
     if (!row) throw notFound("That person")
-    return c.json({ ...row, equipment: held, subscriptions: seats, history } satisfies PersonDetail)
+    return c.json({ ...row, equipment: held, subscriptions: seats, history, requests: asked, bookings: trips } satisfies PersonDetail)
   })
 
   .patch("/:id", need("people.manage"), async (c) => {

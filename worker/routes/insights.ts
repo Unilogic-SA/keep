@@ -6,6 +6,7 @@ import { activity, bookings, categories, type EntityType, equipment, members, no
 import { equipmentColumns, loadBookings, redact } from "../lib/equipment.ts"
 import { loadFx } from "../lib/fx.ts"
 import { allow, type AppEnv, type Ctx, need } from "../lib/http.ts"
+import { holdingNames } from "./people.ts"
 import { relativeDay, renewalToFlag, summariseSpend } from "../lib/insights.ts"
 import { requestColumns } from "../lib/requests.ts"
 import { requireMember } from "../lib/session.ts"
@@ -19,8 +20,8 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
   const money = allow(c, "subscriptions.manage")
   const soon = addDays(today, 30)
 
-  const [totals, mine, myRequests, log, stock, plans, flagged, waiting] = await Promise.all([
-    db.select({ status: equipment.status, n: sql<number>`count(*)`, broken: sql<number>`sum(${equipment.condition} = 'broken')` }).from(equipment).where(eq(equipment.orgId, org.id)).groupBy(equipment.status),
+  const [totals, mine, myRequests, log, stock, plans, flagged, waiting, team] = await Promise.all([
+    db.select({ status: equipment.status, n: sql<number>`count(*)`, lent: sql<number>`count(${equipment.dueOn})`, broken: sql<number>`sum(${equipment.condition} = 'broken')` }).from(equipment).where(eq(equipment.orgId, org.id)).groupBy(equipment.status),
     db.select(equipmentColumns).from(equipment).where(and(eq(equipment.orgId, org.id), eq(equipment.holderId, member.id))).orderBy(sql`${equipment.dueOn} is null`, equipment.dueOn),
     db.select(requestColumns).from(requests).leftJoin(equipment, eq(equipment.id, requests.equipmentId))
       .where(and(eq(requests.orgId, org.id), eq(requests.requesterId, member.id), isNull(requests.closedAt))).orderBy(desc(requests.updatedAt)).limit(10),
@@ -42,6 +43,11 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
     )).limit(manage ? 200 : 0),
     db.select({ id: requests.id, number: requests.number, title: requests.title, requester: requests.requesterName, priority: requests.priority, createdAt: requests.createdAt })
       .from(requests).where(and(eq(requests.orgId, org.id), eq(requests.status, "open"))).orderBy(desc(requests.createdAt)).limit(manage ? 20 : 0),
+    db.select({
+      id: members.id, name: members.name, title: members.title, team: members.team, holding: sql<number>`count(${equipment.id})`, overdue: sql<number>`coalesce(sum(${equipment.dueOn} < ${today}), 0)`,
+      valueCents: sql<number>`coalesce(sum(${equipment.priceCents}), 0)`, preview: holdingNames.mapWith((v: string) => JSON.parse(v) as string[]),
+    }).from(members).leftJoin(equipment, eq(equipment.holderId, members.id)).where(and(eq(members.orgId, org.id), eq(members.active, true)))
+      .groupBy(members.id).orderBy(desc(sql`count(${equipment.id})`), members.name).limit(manage ? 5000 : 0),
   ])
 
   const attention: AttentionItem[] = []
@@ -80,6 +86,8 @@ export const dashboardRoutes = new Hono<AppEnv>().use(requireMember).get("/", as
 
   return c.json({
     brokenOnShelf: totals.find((t) => t.status === "available")?.broken ?? 0,
+    lent: totals.find((t) => t.status === "out")?.lent ?? 0,
+    people: manage ? { total: team.length, equipped: team.filter((p) => p.holding > 0).length, holders: team.filter((p) => p.holding > 0).slice(0, 6) } : null,
     counts: Object.fromEntries(EQUIPMENT_STATUSES.map((s) => [s, totals.find((t) => t.status === s)?.n ?? 0])) as Record<EquipmentStatus, number>,
     mine: { equipment: mine.map((e) => redact(c, e)), requests: myRequests, bookings: active.filter((b) => b.memberId === member.id) },
     attention, upcomingBookings: manage ? active : [], activity: log,

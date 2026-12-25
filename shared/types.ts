@@ -17,7 +17,7 @@ export type Me = {
   emailEnabled: boolean
 }
 export type SessionInfo = { id: string; userAgent: string | null; createdAt: number; lastSeenAt: number; current: boolean }
-export type InviteInfo = { workspace: string; name: string; email: string; role: Role; hasAccount: boolean; signedInAs: string | null }
+export type InviteInfo = { workspace: string; name: string; email: string; role: Role; hasAccount: boolean; signedInAs: string | null; logo: boolean; accent: string }
 
 export type Category = {
   id: string; kind: "equipment" | "subscription"; name: string; icon: string; usefulLifeMonths: number | null; sort: number
@@ -99,10 +99,14 @@ export type AuditScanResult = { equipmentId: string; name: string; assetTag: str
 
 export type PersonRow = {
   id: string; name: string; email: string | null; title: string | null; team: string | null; role: Role; active: boolean
-  access: "active" | "invited" | "none"; holding: number; overdue: number; seats: number; createdAt: number
+  access: "active" | "invited" | "none"; phone: string | null; startedOn: string | null; createdAt: number
+  /** Everything with them, of which `lent` has a return date. The rest is theirs to keep. */
+  holding: number; lent: number; overdue: number; seats: number; valueCents: number
+  /** Their most valuable few items, by name. */
+  preview: string[]
 }
 export type PersonDetail = PersonRow & {
-  equipment: EquipmentRow[]; subscriptions: { id: string; name: string; status: SubscriptionStatus }[]; history: CheckoutInfo[]
+  equipment: EquipmentRow[]; subscriptions: { id: string; name: string; status: SubscriptionStatus }[]; history: CheckoutInfo[]; requests: RequestRow[]; bookings: BookingInfo[]
 }
 
 export type NotificationInfo = {
@@ -113,10 +117,15 @@ export type AttentionItem = {
   kind: "overdue" | "renewal" | "warranty" | "service" | "request" | "trial"
   id: string; title: string; detail: string; date: string | null; link: string
 }
+export type Holder = { id: string; name: string; title: string | null; team: string | null; holding: number; overdue: number; valueCents: number; preview: string[] }
 export type Dashboard = {
   counts: Record<EquipmentStatus, number>
   /** Of the available items, how many are marked broken. */
   brokenOnShelf: number
+  /** Of the items out, how many must come back. The others belong with their person. */
+  lent: number
+  /** Managers and up: who the equipment is with. */
+  people: { total: number; equipped: number; holders: Holder[] } | null
   mine: { equipment: EquipmentRow[]; requests: RequestRow[]; bookings: BookingInfo[] }
   attention: AttentionItem[]
   upcomingBookings: BookingInfo[]
@@ -132,11 +141,12 @@ export type Dashboard = {
 
 export type ScanResult = { code: string; equipmentId: string | null }
 export type PublicTag = {
-  workspace: string; logo: boolean; foundMessage: string; acceptsRequests: boolean
+  workspace: string; logo: boolean; foundMessage: string; acceptsRequests: boolean; accent: string
+  contact: { phone: string; email: string; website: string }
   /** Null when the label hasn't been put on anything yet. */
   item: { name: string; assetTag: string; icon: string; category: string | null; status: EquipmentStatus; hasPhoto: boolean } | null
 }
 export type PublicRequest = {
-  workspace: string; number: number; title: string; body: string; status: RequestStatus; type: RequestType; item: string | null
+  workspace: string; logo: boolean; accent: string; number: number; title: string; body: string; status: RequestStatus; type: RequestType; item: string | null
   createdAt: number; comments: { authorName: string; body: string; createdAt: number; mine: boolean }[]
 }

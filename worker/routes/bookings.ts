@@ -118,10 +118,10 @@ export const bookingRoutes = new Hono<AppEnv>()
         ...logItems(c, items, "checked_out", { to: person.name, dueOn: booking.endsOn, project: booking.title }),
       ])
     } catch (error) {
-      if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just checked one of those items out. Refresh and try again.")
+      if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just took one of those items. Refresh and try again.")
       throw error
     }
-    notifyLater(c, [person.id], { kind: "checkout", title: `Everything for ${booking.title} is checked out to you`, body: `Due back ${shortDay(booking.endsOn)}.`, link: "/" })
+    notifyLater(c, [person.id], { kind: "checkout", title: `Everything for ${booking.title} is with you`, body: `Due back ${shortDay(booking.endsOn)}.`, link: "/" })
     return c.json({ ok: true })
   })
 

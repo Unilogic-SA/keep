@@ -109,7 +109,7 @@ export const requestRoutes = new Hono<AppEnv>()
     const statements: Statement[] = []
     let outcome: string
     if (row.type === "borrow") {
-      if (!row.requesterId) throw new ApiError(422, `${row.requesterName} isn't in this workspace. Add them under People, then check the item out to them.`)
+      if (!row.requesterId) throw new ApiError(422, `${row.requesterName} isn't in this workspace. Add them under People, then give it to them.`)
       const person = await getMember(c, row.requesterId)
       const later = row.neededFrom !== null && row.neededFrom > today
       const from = later ? row.neededFrom! : today
@@ -125,10 +125,10 @@ export const requestRoutes = new Hono<AppEnv>()
         outcome = `${item!.name} is booked for you from ${shortDay(from)}`
       } else {
         statements.push(...checkoutStatements(db, org.id, [item!], person, { dueOn: until, project: null, note: row.title }), ...logItems(c, [item!], "checked_out", { to: person.name, dueOn: until }))
-        outcome = `${item!.name} is checked out to you`
+        outcome = `${item!.name} is ${until ? "with you" : "yours to use"}`
       }
     } else if (row.type === "return") {
-      if (item!.status !== "out") throw new ApiError(409, `${item!.name} isn't checked out.`)
+      if (item!.status !== "out") throw new ApiError(409, `${item!.name} isn't with anyone.`)
       statements.push(...returnStatements(db, org.id, [item!.id], { status: "available" }), ...logItems(c, [item!], "returned"))
       outcome = `${item!.name} is back, thanks`
     } else {
@@ -137,7 +137,7 @@ export const requestRoutes = new Hono<AppEnv>()
     try {
       await batch(db, [...statements, ...resolveStatements(c, row)])
     } catch (error) {
-      if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just checked that item out. Refresh and try again.")
+      if (isUniqueViolation(error, "checkouts.equipment_id")) throw new ApiError(409, "Someone just took that item. Refresh and try again.")
       throw error
     }
     tellRequester(c, row, outcome, `Request #${row.number}: ${row.title}`)

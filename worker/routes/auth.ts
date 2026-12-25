@@ -11,6 +11,7 @@ import {
 } from "../db/index.ts"
 import { hashPassword, newId, newToken, sha256, verifyPassword } from "../lib/crypto.ts"
 import { emailEnabled, sendEmail } from "../lib/email.ts"
+import { serveFile } from "../lib/files.ts"
 import { allow, ApiError, type AppEnv, body, clientIp, type Ctx, isUniqueViolation, rateLimit } from "../lib/http.ts"
 import { endSession, hydrateOrg, requireUser, startSession } from "../lib/session.ts"
 
@@ -166,8 +167,14 @@ export const authRoutes = new Hono<AppEnv>()
     const [account] = member.email ? await c.var.db.select({ id: users.id }).from(users).where(eq(users.email, member.email)) : []
     return c.json({
       workspace: org.name, name: member.name, email: member.email!, role: member.role, hasAccount: Boolean(account),
-      signedInAs: c.var.user?.email ?? null,
+      signedInAs: c.var.user?.email ?? null, logo: Boolean(org.logoFileId), accent: org.settings.accent,
     } satisfies InviteInfo)
+  })
+
+  .get("/invite/:token/logo", async (c) => {
+    const { org } = await findInvite(c, c.req.param("token"))
+    if (!org.logoFileId) throw new ApiError(404, "That logo was removed.")
+    return serveFile(c, org.id, org.logoFileId, "private, max-age=3600")
   })
 
   .post("/invite/:token", async (c) => {

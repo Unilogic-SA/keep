@@ -3,6 +3,7 @@ import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1"
 import type { BatchItem } from "drizzle-orm/batch"
 import type { SQLiteTable } from "drizzle-orm/sqlite-core"
 import init from "../../migrations/0000_init.sql"
+import peopleDetails from "../../migrations/0001_people_details.sql"
 
 export * from "./schema.ts"
 export type Db = DrizzleD1Database & { $client: D1Database }
@@ -48,7 +49,7 @@ export function insertMany<T extends SQLiteTable>(db: Db, table: T, rows: T["$in
 }
 
 /** Append new migrations here, in order. Never edit one that has shipped. */
-const MIGRATIONS: [name: string, sql: string][] = [["0000_init", init]]
+const MIGRATIONS: [name: string, sql: string][] = [["0000_init", init], ["0001_people_details", peopleDetails]]
 
 /** Only ever flips to true, so sharing it between requests in an isolate is safe. */
 let migrated = false

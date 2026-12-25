@@ -44,7 +44,17 @@ export const changePasswordRequest = z.object({ current: stretched, password: st
 export const profileSchema = z.object({ name: text(80, "Your name"), notifyEmail: z.boolean() })
 export const workspaceCreateSchema = signupSchema.pick({ workspace: true, currency: true, timezone: true })
 
+/** `#rrggbb`, or empty for Keep's own look. */
+const accent = z.string().trim().toLowerCase().regex(/^(#[0-9a-f]{6})?$/, "Use a colour like #2563eb")
+
 export const orgSettingsSchema = z.object({
+  /** The workspace's own colour, used wherever its people and visitors see Keep. */
+  accent,
+  /** Who the company is on paper. Heads the handover forms people sign. */
+  legalName: z.string().trim().max(120), registration: z.string().trim().max(60), address: z.string().trim().max(400),
+  /** Also offered to a stranger who scans a label, so they can get in touch. */
+  phone: z.string().trim().max(40), email: email.or(z.literal("")),
+  website: z.string().trim().max(200).refine((v) => !v || /^https?:\/\/[^\s]+$/i.test(v), "Start with http:// or https://"),
   /** Anyone who scans a label can file a request without signing in. */
   publicRequests: z.boolean(),
   /** Members can check available items out to themselves. */
@@ -58,12 +68,14 @@ export const orgSettingsSchema = z.object({
 })
 export type OrgSettings = z.infer<typeof orgSettingsSchema>
 export const DEFAULT_ORG_SETTINGS: OrgSettings = {
+  accent: "", legalName: "", registration: "", address: "", phone: "", email: "", website: "",
   publicRequests: true, selfCheckout: true, foundMessage: "", renewalNoticeDays: 14, fxOverrides: {},
 }
 export const orgUpdateSchema = z.object({
   name: text(60, "Workspace name"), currency, timezone: z.string().min(1).max(60),
   assetPrefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,6}$/, "Use 1 to 6 letters or numbers"),
-  settings: orgSettingsSchema,
+  /** Only the settings that are sent change, so two people can save different pages at once. */
+  settings: orgSettingsSchema.partial(),
 })
 
 export const categorySchema = z.object({
@@ -79,13 +91,16 @@ const equipmentFields = {
   warrantyUntil: optionalDate, serviceIntervalMonths: z.number().int().min(1).max(120).nullish().transform((v) => v ?? null),
   nextServiceOn: optionalDate, notes: optional(4000),
 }
-export const equipmentCreateSchema = z.object({ ...equipmentFields, quantity: z.number().int().min(1).max(100).default(1) })
+export const equipmentCreateSchema = z.object({ ...equipmentFields, /** Give it to someone straight away. */ holderId: optionalId, quantity: z.number().int().min(1).max(100).default(1) })
 export const equipmentUpdateSchema = z.object(equipmentFields)
 export const checkoutSchema = z.object({
   ids, memberId: id, dueOn: optionalDate, project: optional(100), note: optional(500),
   /** Go ahead even though somebody has booked one of the items. Managers only. */
   override: z.boolean().default(false),
+  /** Move items that are with someone else directly to this person. Managers only. */
+  move: z.boolean().default(false),
 })
+export const dueSchema = z.object({ ids, dueOn: optionalDate })
 export const returnSchema = z.object({
   ids, condition: z.enum(CONDITIONS).nullish(), locationId: optionalId, note: optional(500),
 })
@@ -98,6 +113,8 @@ export const importSchema = z.object({
     name: text(120, "Name"), brand: optional(80), model: optional(80), serial: optional(100), assetTag: optional(30),
     category: optional(40), location: optional(60), condition: z.enum(CONDITIONS).default("good"), purchasedOn: optionalDate,
     priceCents: optionalCents, vendor: optional(100), warrantyUntil: optionalDate, notes: optional(4000),
+    /** A name or an email address. */
+    assignedTo: optional(200),
   })).min(1).max(500),
 })
 
@@ -146,7 +163,7 @@ export const auditScanSchema = z.object({ code: z.string().max(200).optional(), 
 export const auditCompleteSchema = z.object({ markMissingLost: z.boolean() })
 
 export const personSchema = z.object({
-  name: text(80, "Name"), email: optionalEmail, title: optional(80), team: optional(60), role: z.enum(ROLES).default("member"),
+  name: text(80, "Name"), email: optionalEmail, title: optional(80), team: optional(60), phone: optional(40), startedOn: optionalDate, role: z.enum(ROLES).default("member"),
   active: z.boolean().default(true),
 })
 export const blankTagsSchema = z.object({ count: z.number().int().min(1).max(200) })
