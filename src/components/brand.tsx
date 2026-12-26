@@ -36,7 +36,7 @@ export function QrCode({ text, className, ecc, drawIn }: { text: string; classNa
 
 /** Always dark on white, in either theme, because that's what cameras read. */
 export const ScanCode = ({ code, className, drawIn }: { code: string; className?: string; drawIn?: boolean }) => (
-  <span role="img" aria-label={`QR code for label ${formatCode(code)}`} className={cn("block rounded-lg bg-white p-[7%] text-[#111]", className)}><QrCode text={scanUrl(code)} drawIn={drawIn} className="size-full" /></span>
+  <span role="img" aria-label={`QR code for label ${formatCode(code)}`} className={cn("block rounded-lg bg-white p-2 text-[#111]", className)}><QrCode text={scanUrl(code)} drawIn={drawIn} className="size-full" /></span>
 )
 
 /** An asset tag drawn as the little sticker it is. */

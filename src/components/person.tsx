@@ -29,7 +29,7 @@ export function PersonAvatar({ name, size, className, left, visitor }: { name: s
     <Avatar size={size} className={cn(left && "opacity-70 grayscale", className)} aria-hidden>
       {visitor || !/\p{L}|\p{N}/u.test(name)
         ? <AvatarFallback className="text-xs font-medium group-data-[size=sm]/avatar:text-[10px]">{initials(name)}</AvatarFallback>
-        : <BoringAvatar variant="marble" name={String(seedOf(name))} colors={personColours(name)} size="100%" className="m-0! block rounded-full" />}
+        : <BoringAvatar variant="marble" name={String(seedOf(name))} colors={personColours(name)} size="100%" className="m-0! block size-full! rounded-full" />}
     </Avatar>
   )
 }
