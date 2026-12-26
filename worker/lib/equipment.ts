@@ -15,7 +15,7 @@ export const equipmentColumns = {
   categoryId: equipment.categoryId, locationId: equipment.locationId, kitId: equipment.kitId, status: equipment.status,
   condition: equipment.condition, holderId: equipment.holderId, dueOn: equipment.dueOn, purchasedOn: equipment.purchasedOn,
   priceCents: equipment.priceCents, warrantyUntil: equipment.warrantyUntil, nextServiceOn: equipment.nextServiceOn,
-  photoFileId: equipment.photoFileId, createdAt: equipment.createdAt, updatedAt: equipment.updatedAt, lastSeenAt: equipment.lastSeenAt,
+  photoFileId: equipment.photoFileId, createdAt: equipment.createdAt, updatedAt: equipment.updatedAt,
   code: sql<string | null>`(select code from tags where tags.equipment_id = "equipment"."id" order by tags.created_at desc limit 1)`,
 }
 

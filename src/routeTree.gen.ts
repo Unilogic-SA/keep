@@ -46,8 +46,6 @@ import { Route as AppSettingsProfileRouteImport } from './routes/_app.settings.p
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app.settings.security'
 import { Route as AppSettingsSubscriptionsRouteImport } from './routes/_app.settings.subscriptions'
 import { Route as AppSettingsWorkspacesRouteImport } from './routes/_app.settings.workspaces'
-import { Route as AppStocktakesIndexRouteImport } from './routes/_app.stocktakes.index'
-import { Route as AppStocktakesIdRouteImport } from './routes/_app.stocktakes.$id'
 import { Route as AppPeopleIdHandoverRouteImport } from './routes/_app.people.$id_.handover'
 
 const AppRoute = AppRouteImport.update({
@@ -235,16 +233,6 @@ const AppSettingsWorkspacesRoute = AppSettingsWorkspacesRouteImport.update({
   path: '/workspaces',
   getParentRoute: () => AppSettingsRoute,
 } as any)
-const AppStocktakesIndexRoute = AppStocktakesIndexRouteImport.update({
-  id: '/stocktakes/',
-  path: '/stocktakes/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppStocktakesIdRoute = AppStocktakesIdRouteImport.update({
-  id: '/stocktakes/$id',
-  path: '/stocktakes/$id',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppPeopleIdHandoverRoute = AppPeopleIdHandoverRouteImport.update({
   id: '/people/$id_/handover',
   path: '/people/$id/handover',
@@ -284,12 +272,10 @@ export interface FileRoutesByFullPath {
   '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/subscriptions': typeof AppSettingsSubscriptionsRoute
   '/settings/workspaces': typeof AppSettingsWorkspacesRoute
-  '/stocktakes/$id': typeof AppStocktakesIdRoute
   '/assets/': typeof AppAssetsIndexRoute
   '/people/': typeof AppPeopleIndexRoute
   '/requests/': typeof AppRequestsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
-  '/stocktakes/': typeof AppStocktakesIndexRoute
   '/people/$id/handover': typeof AppPeopleIdHandoverRoute
 }
 export interface FileRoutesByTo {
@@ -324,12 +310,10 @@ export interface FileRoutesByTo {
   '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/subscriptions': typeof AppSettingsSubscriptionsRoute
   '/settings/workspaces': typeof AppSettingsWorkspacesRoute
-  '/stocktakes/$id': typeof AppStocktakesIdRoute
   '/assets': typeof AppAssetsIndexRoute
   '/people': typeof AppPeopleIndexRoute
   '/requests': typeof AppRequestsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
-  '/stocktakes': typeof AppStocktakesIndexRoute
   '/people/$id/handover': typeof AppPeopleIdHandoverRoute
 }
 export interface FileRoutesById {
@@ -367,12 +351,10 @@ export interface FileRoutesById {
   '/_app/settings/security': typeof AppSettingsSecurityRoute
   '/_app/settings/subscriptions': typeof AppSettingsSubscriptionsRoute
   '/_app/settings/workspaces': typeof AppSettingsWorkspacesRoute
-  '/_app/stocktakes/$id': typeof AppStocktakesIdRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/requests/': typeof AppRequestsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
-  '/_app/stocktakes/': typeof AppStocktakesIndexRoute
   '/_app/people/$id_/handover': typeof AppPeopleIdHandoverRoute
 }
 export interface FileRouteTypes {
@@ -410,12 +392,10 @@ export interface FileRouteTypes {
     | '/settings/security'
     | '/settings/subscriptions'
     | '/settings/workspaces'
-    | '/stocktakes/$id'
     | '/assets/'
     | '/people/'
     | '/requests/'
     | '/settings/'
-    | '/stocktakes/'
     | '/people/$id/handover'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -450,12 +430,10 @@ export interface FileRouteTypes {
     | '/settings/security'
     | '/settings/subscriptions'
     | '/settings/workspaces'
-    | '/stocktakes/$id'
     | '/assets'
     | '/people'
     | '/requests'
     | '/settings'
-    | '/stocktakes'
     | '/people/$id/handover'
   id:
     | '__root__'
@@ -492,12 +470,10 @@ export interface FileRouteTypes {
     | '/_app/settings/security'
     | '/_app/settings/subscriptions'
     | '/_app/settings/workspaces'
-    | '/_app/stocktakes/$id'
     | '/_app/assets/'
     | '/_app/people/'
     | '/_app/requests/'
     | '/_app/settings/'
-    | '/_app/stocktakes/'
     | '/_app/people/$id_/handover'
   fileRoutesById: FileRoutesById
 }
@@ -775,20 +751,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsWorkspacesRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/stocktakes/': {
-      id: '/_app/stocktakes/'
-      path: '/stocktakes'
-      fullPath: '/stocktakes/'
-      preLoaderRoute: typeof AppStocktakesIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/stocktakes/$id': {
-      id: '/_app/stocktakes/$id'
-      path: '/stocktakes/$id'
-      fullPath: '/stocktakes/$id'
-      preLoaderRoute: typeof AppStocktakesIdRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/people/$id_/handover': {
       id: '/_app/people/$id_/handover'
       path: '/people/$id/handover'
@@ -845,11 +807,9 @@ interface AppRouteChildren {
   AppAssetsIdRoute: typeof AppAssetsIdRoute
   AppPeopleIdRoute: typeof AppPeopleIdRoute
   AppRequestsIdRoute: typeof AppRequestsIdRoute
-  AppStocktakesIdRoute: typeof AppStocktakesIdRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
   AppRequestsIndexRoute: typeof AppRequestsIndexRoute
-  AppStocktakesIndexRoute: typeof AppStocktakesIndexRoute
   AppPeopleIdHandoverRoute: typeof AppPeopleIdHandoverRoute
 }
 
@@ -867,11 +827,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppAssetsIdRoute: AppAssetsIdRoute,
   AppPeopleIdRoute: AppPeopleIdRoute,
   AppRequestsIdRoute: AppRequestsIdRoute,
-  AppStocktakesIdRoute: AppStocktakesIdRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
   AppRequestsIndexRoute: AppRequestsIndexRoute,
-  AppStocktakesIndexRoute: AppStocktakesIndexRoute,
   AppPeopleIdHandoverRoute: AppPeopleIdHandoverRoute,
 }
 

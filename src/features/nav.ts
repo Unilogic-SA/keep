@@ -1,7 +1,7 @@
 import type { Permission } from "@shared/domain"
 import type { LinkProps } from "@tanstack/react-router"
 import {
-  BoxesIcon, CalendarRangeIcon, ChartColumnIcon, ClipboardCheckIcon, CreditCardIcon, HistoryIcon, HouseIcon, InboxIcon, type LucideIcon, PackageCheckIcon, PackageIcon, QrCodeIcon, SettingsIcon, UsersRoundIcon, WrenchIcon,
+  BoxesIcon, CalendarRangeIcon, ChartColumnIcon, CreditCardIcon, HistoryIcon, HouseIcon, InboxIcon, type LucideIcon, PackageCheckIcon, PackageIcon, QrCodeIcon, SettingsIcon, UsersRoundIcon, WrenchIcon,
 } from "lucide-react"
 
 export type NavItem = {
@@ -20,7 +20,6 @@ export const NAV: NavSection[] = [
     { to: "/assets", view: "available", label: "In stock", icon: PackageCheckIcon, keywords: "available free spare unused" },
     { to: "/kits", label: "Kits", icon: BoxesIcon, needs: "equipment.manage" },
     { to: "/labels", label: "Labels", icon: QrCodeIcon, needs: "equipment.manage", keywords: "qr print stickers" },
-    { to: "/stocktakes", label: "Stocktakes", icon: ClipboardCheckIcon, needs: "audits.manage", keywords: "audit count" },
   ] },
   { to: "/bookings", label: "Bookings", icon: CalendarRangeIcon, keywords: "calendar schedule reserve borrow short term loan" },
   { to: "/repairs", label: "Upkeep", icon: WrenchIcon, items: [

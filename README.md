@@ -8,7 +8,7 @@ come back. Everything gets a QR label anyone can scan to see what it is or repor
 - **Assets**: photos, serials, costs, warranties, service dates, CSV import and export
 - **Short-term**: loans with a return date, bookings with clash warnings, and kits that travel together
 - **Labels and scanning**: print sheets or blank rolls, then scan with a phone camera or a handheld scanner
-- **Requests, repairs and stocktakes**: a fault reported from a label becomes a repair, with its cost kept on the asset
+- **Requests and repairs**: a fault reported from a label becomes a repair, with its cost kept on the asset
 - **A home page to work from**: hand out, take back, set up a new starter, send for repair, with a to-do list underneath
 - **Reports**: what you own and what you pay for, grouped however you like and exported to a spreadsheet
 - **Subscriptions**: renewals, seats and spend, converted to one currency

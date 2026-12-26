@@ -3,7 +3,6 @@ import { runDaily } from "./jobs.ts"
 import { connect, ensureMigrated, meta } from "./db/index.ts"
 import { ApiError, type AppEnv, type Ctx } from "./lib/http.ts"
 import { withSession } from "./lib/session.ts"
-import { auditRoutes } from "./routes/audits.ts"
 import { authRoutes, meRoutes } from "./routes/auth.ts"
 import { bookingRoutes } from "./routes/bookings.ts"
 import { equipmentRoutes } from "./routes/equipment.ts"
@@ -55,7 +54,6 @@ app.route("/bookings", bookingRoutes)
 app.route("/maintenance", maintenanceRoutes)
 app.route("/requests", requestRoutes)
 app.route("/subscriptions", subscriptionRoutes)
-app.route("/audits", auditRoutes)
 app.route("/people", peopleRoutes)
 app.route("/org", orgRoutes)
 app.route("/files", fileRoutes)

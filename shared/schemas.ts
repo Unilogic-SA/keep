@@ -157,11 +157,6 @@ export const subscriptionSchema = z.object({
 })
 export const seatsSchema = z.object({ memberIds: z.array(id).max(2000) })
 
-export const auditSchema = z.object({ name: text(100, "Name"), categoryId: optionalId, locationId: optionalId })
-export const auditScanSchema = z.object({ code: z.string().max(200).optional(), equipmentId: id.optional() })
-  .refine((v) => v.code || v.equipmentId, "Nothing was scanned")
-export const auditCompleteSchema = z.object({ markMissingLost: z.boolean() })
-
 export const personSchema = z.object({
   name: text(80, "Name"), email: optionalEmail, title: optional(80), team: optional(60), phone: optional(40), startedOn: optionalDate, role: z.enum(ROLES).default("member"),
   active: z.boolean().default(true),

@@ -1,7 +1,7 @@
 import { parseScan } from "@shared/domain"
 import { cn } from "cn"
 import { CameraOffIcon, FlashlightIcon, KeyboardIcon } from "lucide-react"
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react"
+import { type FormEvent, useEffect, useRef, useState } from "react"
 import { Input } from "@/components/form"
 import { Button } from "@/components/ui/button"
 
@@ -31,15 +31,15 @@ async function makeDetector(): Promise<Detect> {
 }
 
 /** A tiny blip and a buzz, so you can keep your eyes on the shelf. */
-export function beep(ok = true) {
-  navigator.vibrate?.(ok ? 40 : [60, 50, 60])
+export function beep() {
+  navigator.vibrate?.(40)
   try {
     const audio = new AudioContext()
     const tone = audio.createOscillator()
     const volume = audio.createGain()
-    tone.frequency.value = ok ? 1320 : 330
+    tone.frequency.value = 1320
     volume.gain.setValueAtTime(0.08, audio.currentTime)
-    volume.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + (ok ? 0.12 : 0.3))
+    volume.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.12)
     tone.connect(volume).connect(audio.destination)
     tone.start()
     tone.stop(audio.currentTime + 0.3)
@@ -47,7 +47,7 @@ export function beep(ok = true) {
   } catch {}
 }
 
-export function Scanner({ onCode, className, children }: { onCode: (code: string) => void; className?: string; children?: ReactNode }) {
+export function Scanner({ onCode }: { onCode: (code: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const track = useRef<MediaStreamTrack | null>(null)
   const handler = useRef(onCode)
@@ -102,7 +102,7 @@ export function Scanner({ onCode, className, children }: { onCode: (code: string
   const toggleTorch = () => void track.current?.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] }).then(() => setTorch(!torch), () => {})
 
   return (
-    <div className={cn("grid gap-3", className)}>
+    <div className="grid gap-3">
       <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#101216] text-white">
         <video ref={video} playsInline muted className={cn("size-full object-cover", problem && "hidden")} />
         {problem ? (
@@ -113,7 +113,6 @@ export function Scanner({ onCode, className, children }: { onCode: (code: string
           {torch !== null && <button type="button" aria-pressed={torch} aria-label="Torch" onClick={toggleTorch} className={cn("absolute bottom-3 right-3 grid size-11 place-content-center rounded-full bg-black/50", torch && "bg-white text-black")}><FlashlightIcon className="size-5" /></button>}
           {stranger && <p role="status" className="absolute inset-x-6 top-4 rounded-full bg-black/70 px-4 py-2 text-center text-sm">That isn't a Keep label</p>}
         </>}
-        {children}
       </div>
       {typing || problem ? <CodeEntry onCode={(c) => handler.current(c)} /> : <Button variant="ghost" size="sm" className="justify-self-center text-muted-foreground" onClick={() => setTyping(true)}><KeyboardIcon />Type the code instead</Button>}
     </div>

@@ -259,12 +259,6 @@ function useKeyboard(onScan: (code: string) => void) {
   }, [onScan])
 }
 
-let wedgeHandler: ((code: string) => void) | null = null
-/** A page such as a stocktake can take over what a scan does while it's open. */
-export function useScanTarget(handler: ((code: string) => void) | null) {
-  useEffect(() => { wedgeHandler = handler; return () => { if (wedgeHandler === handler) wedgeHandler = null } }, [handler])
-}
-
 const tab = "relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground data-[status=active]:text-foreground [&_svg]:size-5"
 
 function TabBar() {
@@ -294,9 +288,9 @@ export function Shell() {
   const router = useRouter()
   const [open, setOpen] = useState(() => store.get("sidebar", true))
   const [onScan] = useState(() => (code: string) => {
-    const act = () => (wedgeHandler ? wedgeHandler(code) : void navigate({ to: "/s/$code", params: { code } }))
+    const act = () => void navigate({ to: "/s/$code", params: { code } })
     if (router.state.status !== "pending") return act()
-    // The next page decides what a scan means, so one that arrives while it's loading waits for it.
+    // One that arrives while a page is loading waits its turn, or that page would replace it.
     const stop = router.subscribe("onResolved", () => { stop(); setTimeout(act) })
   })
   useKeyboard(onScan)

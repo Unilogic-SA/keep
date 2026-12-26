@@ -131,7 +131,6 @@ export const equipment = sqliteTable("equipment", {
   nextServiceOn: text("next_service_on"),
   photoFileId: text("photo_file_id"),
   notes: text("notes"),
-  lastSeenAt: integer("last_seen_at"),
   createdAt: createdAt(),
   updatedAt: integer("updated_at").notNull(),
 }, (t) => [
@@ -283,30 +282,9 @@ export const fxRates = sqliteTable("fx_rates", {
   updatedAt: integer("updated_at").notNull(),
 })
 
-// --- Stocktakes -------------------------------------------------------------
-
-export const audits = sqliteTable("audits", {
-  id: pk(),
-  orgId: orgId(),
-  name: text("name").notNull(),
-  scope: text("scope").notNull(),
-  startedBy: text("started_by").references(() => members.id, { onDelete: "set null" }),
-  createdAt: createdAt(),
-  completedAt: integer("completed_at"),
-}, (t) => [index("audits_org").on(t.orgId, t.createdAt)])
-
-export const auditItems = sqliteTable("audit_items", {
-  auditId: text("audit_id").notNull().references(() => audits.id, { onDelete: "cascade" }),
-  equipmentId: text("equipment_id").notNull().references(() => equipment.id, { onDelete: "cascade" }),
-  /** False when an item was scanned that this stocktake didn't expect to find. */
-  expected: integer("expected", { mode: "boolean" }).notNull().default(true),
-  scannedAt: integer("scanned_at"),
-  scannedBy: text("scanned_by"),
-}, (t) => [primaryKey({ columns: [t.auditId, t.equipmentId] }), index("audit_items_equipment").on(t.equipmentId)])
-
 // --- Cross-cutting ----------------------------------------------------------
 
-export type EntityType = "equipment" | "subscription" | "request" | "person" | "booking" | "audit" | "workspace" | "kit"
+export type EntityType = "equipment" | "subscription" | "request" | "person" | "booking" | "workspace" | "kit"
 
 export const files = sqliteTable("files", {
   id: pk(),

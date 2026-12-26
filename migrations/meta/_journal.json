@@ -15,6 +15,13 @@
       "when": 1798188624314,
       "tag": "0001_people_details",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798272127027,
+      "tag": "0002_drop_stocktakes",
+      "breakpoints": true
     }
   ]
 }

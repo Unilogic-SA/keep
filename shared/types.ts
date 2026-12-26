@@ -34,7 +34,7 @@ export type EquipmentRow = {
   status: EquipmentStatus; condition: Condition; holderId: string | null; dueOn: string | null
   /** Money and paperwork fields are null for people who can't see costs. */
   purchasedOn: string | null; priceCents: number | null; warrantyUntil: string | null; nextServiceOn: string | null
-  photoFileId: string | null; code: string | null; createdAt: number; updatedAt: number; lastSeenAt: number | null
+  photoFileId: string | null; code: string | null; createdAt: number; updatedAt: number
 }
 export type FileInfo = { id: string; name: string; mime: string; size: number; role: "photo" | "document" | "logo"; createdAt: number }
 export type ActivityEntry = {
@@ -85,17 +85,6 @@ export type SubscriptionRow = {
 export type Fx = { rates: Record<string, number>; updatedAt: number | null }
 export type SubscriptionList = { subscriptions: SubscriptionRow[]; fx: Fx }
 export type SubscriptionDetail = { files: FileInfo[]; activity: ActivityEntry[] }
-
-export type AuditRow = {
-  id: string; name: string; scope: string; startedBy: string | null; createdAt: number; completedAt: number | null
-  expected: number; found: number; extra: number
-}
-export type AuditItem = {
-  equipmentId: string; name: string; assetTag: string; status: EquipmentStatus; holderId: string | null; locationId: string | null
-  expected: boolean; scannedAt: number | null; scannedBy: string | null
-}
-export type AuditDetail = AuditRow & { items: AuditItem[] }
-export type AuditScanResult = { equipmentId: string; name: string; assetTag: string; outcome: "found" | "already" | "extra" }
 
 export type PersonRow = {
   id: string; name: string; email: string | null; title: string | null; team: string | null; role: Role; active: boolean

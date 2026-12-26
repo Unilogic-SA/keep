@@ -83,7 +83,7 @@ function AssetPage() {
                   ["Receipt", item.receiptUrl && <a href={item.receiptUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">Open receipt<ExternalLinkIcon className="size-3.5" /></a>],
                   ["Warranty", item.warrantyUntil && (item.warrantyUntil < today ? <span className="text-muted-foreground">Ended {formatDate(item.warrantyUntil)}</span> : `Until ${formatDate(item.warrantyUntil)}`)],
                   ["Next service", item.nextServiceOn && <span className={cn(item.nextServiceOn < today && "font-medium text-destructive")}>{formatDate(item.nextServiceOn)}{item.serviceIntervalMonths && <span className="font-normal text-muted-foreground">, every {plural(item.serviceIntervalMonths, "month")}</span>}</span>],
-                  ["Notes", item.notes && <span className="whitespace-pre-wrap">{item.notes}</span>], ["Last scanned", item.lastSeenAt && timeAgo(item.lastSeenAt)], ["Added", timeAgo(item.createdAt)],
+                  ["Notes", item.notes && <span className="whitespace-pre-wrap">{item.notes}</span>], ["Added", timeAgo(item.createdAt)],
                 ] as [string, ReactNode][]} />
               </Section>
             </TabsContent>

@@ -1,7 +1,7 @@
 import { todayIn } from "@shared/domain"
 import { can, type Permission } from "@shared/domain"
 import type {
-  ActivityEntry, AuditDetail, AuditRow, BookingInfo, Catalog, Conflict, Dashboard, EquipmentDetail, EquipmentRow, MaintenanceInfo, Me,
+  ActivityEntry, BookingInfo, Catalog, Conflict, Dashboard, EquipmentDetail, EquipmentRow, MaintenanceInfo, Me,
   NotificationInfo, PersonDetail, PersonRow, RequestDetail, RequestRow, SessionInfo, SubscriptionDetail, SubscriptionList,
 } from "@shared/types"
 import { infiniteQueryOptions, QueryCache, QueryClient, queryOptions, useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
@@ -54,8 +54,6 @@ export const bookingsQuery = (from: string, to: string) => get<BookingInfo[]>(["
 export const maintenanceQuery = get<MaintenanceInfo[]>(["maintenance"], "/maintenance")
 export const subscriptionsQuery = get<SubscriptionList>(["subscriptions"], "/subscriptions")
 export const subscriptionQuery = (id: string) => get<SubscriptionDetail>(["subscriptions", id], `/subscriptions/${id}`)
-export const auditsQuery = get<AuditRow[]>(["audits"], "/audits")
-export const auditQuery = (id: string) => get<AuditDetail>(["audits", id], `/audits/${id}`)
 export const peopleQuery = get<PersonRow[]>(["people"], "/people")
 export const personQuery = (id: string) => get<PersonDetail>(["people", id], `/people/${id}`)
 export const notificationsQuery = get<NotificationInfo[]>(["notifications"], "/notifications")

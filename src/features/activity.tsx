@@ -13,7 +13,7 @@ const FIELD: Record<string, string> = {
   foundMessage: "found message", renewalNoticeDays: "renewal reminder", timezone: "time zone", logoFileId: "logo",
   phone: "phone number", startedOn: "start date", accent: "colour", legalName: "registered name", registration: "registration number", website: "website", address: "address", email: "email address", title: "job title", dueOn: "return date", name: "name",
 }
-const LINKS = { equipment: "/assets/$id", request: "/requests/$id", person: "/people/$id", audit: "/stocktakes/$id" } as const
+const LINKS = { equipment: "/assets/$id", request: "/requests/$id", person: "/people/$id" } as const
 
 export function useDescribe() {
   const { org, can } = useSession()
@@ -43,17 +43,15 @@ export function useDescribe() {
       : <span className="font-medium text-foreground">{a.entityName}</span>
     const it = name ?? "this"
     switch (a.action) {
-      case "created": return a.entityType === "request" ? <>filed {it}</> : a.entityType === "booking" ? <>booked {it}</> : a.entityType === "audit" ? <>started the stocktake {it}</> : <>added {it}</>
+      case "created": return a.entityType === "request" ? <>filed {it}</> : a.entityType === "booking" ? <>booked {it}</> : <>added {it}</>
       case "deleted": return <>deleted {it}</>
       case "cancelled": return <>cancelled {it}</>
-      case "completed": return <>finished the stocktake {it}, with {d.found} of {d.expected} found</>
       case "checked_out": return d.dueOn ? <>lent {it} to {d.to}{d.project && ` for ${d.project}`}, back by {formatDate(d.dueOn)}</> : <>assigned {it} to {d.to}</>
       case "moved": return <>moved {it} from {d.from} to {d.to}{d.dueOn && `, back by ${formatDate(d.dueOn)}`}</>
       case "due_changed": return d.dueOn ? <>changed the return date of {it} to {formatDate(d.dueOn)}</> : <>made {it} theirs to keep</>
       case "returned": return <>returned {it}{d.condition && `, condition ${CONDITION[d.condition as keyof typeof CONDITION]?.toLowerCase()}`}{d.note && <>: “{d.note}”</>}</>
       case "relabelled": return <>printed a new label for {it}</>
       case "labelled": return <>put a label on {it}</>
-      case "found": return <>found {it} again</>
       case "imported": return <>imported {d.count} assets</>
       case "repair_started": return <>sent {it} for repair{d.title && `: ${d.title}`}</>
       case "repair_scheduled": return <>scheduled a service for {it}{d.title && `: ${d.title}`}</>

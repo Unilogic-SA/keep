@@ -89,7 +89,6 @@ describe("one workspace can't touch another", () => {
     const { id: request } = await a.client.ok("POST", "/requests", { type: "issue", title: "Broken", equipmentId: item })
     const { id: booking } = await a.client.ok("POST", "/bookings", { title: "Shoot", memberId: a.memberId, startsOn: day(3), endsOn: day(4), equipmentIds: [item] })
     const { id: sub } = await a.client.ok("POST", "/subscriptions", { name: "Figma", costCents: 100, currency: "ZAR", cycle: "monthly", renewsOn: today })
-    const { id: audit } = await a.client.ok("POST", "/audits", { name: "Count" })
     const { categories } = await a.client.ok("GET", "/catalog")
     const form = new FormData()
     form.set("entityType", "equipment"); form.set("entityId", item); form.set("role", "photo")
@@ -97,7 +96,7 @@ describe("one workspace can't touch another", () => {
     const file = await a.client.ok("POST", "/files", form)
     await a.client.ok("GET", "/dashboard")
 
-    for (const path of [`/equipment/${item}`, `/requests/${request}`, `/subscriptions/${sub}`, `/audits/${audit}`, `/people/${a.memberId}`, `/tags/${code}`, `/files/${file.id}`]) {
+    for (const path of [`/equipment/${item}`, `/requests/${request}`, `/subscriptions/${sub}`, `/people/${a.memberId}`, `/tags/${code}`, `/files/${file.id}`]) {
       await b.client.fails(404, "GET", path)
     }
     expect(await b.client.ok("GET", "/equipment")).toEqual([])
@@ -125,7 +124,7 @@ describe("roles", () => {
     expect((await member.ok("GET", `/equipment/${item}`)).activity).toEqual([])
     const dash = await member.ok("GET", "/dashboard")
     expect(dash).toMatchObject({ value: null, spend: null, attention: [], activity: [] })
-    for (const [method, path] of [["GET", "/subscriptions"], ["GET", "/people"], ["GET", "/audits"], ["GET", "/activity"], ["GET", "/maintenance"]] as const) await member.fails(403, method, path)
+    for (const [method, path] of [["GET", "/subscriptions"], ["GET", "/people"], ["GET", "/activity"], ["GET", "/maintenance"]] as const) await member.fails(403, method, path)
     await member.fails(403, "POST", "/equipment", { name: "X" })
     await member.fails(403, "PATCH", "/org", { name: "X" })
     await member.fails(403, "POST", "/equipment/checkout", { ids: [item], memberId })
@@ -344,28 +343,6 @@ describe("requests", () => {
     const { id: later } = await b.client.ok("POST", "/requests", { type: "borrow", title: "Next week", equipmentId: item, neededFrom: day(7), neededTo: day(8) })
     await owner.ok("POST", `/requests/${later}/fulfil`)
     expect(await owner.ok("GET", `/bookings?from=${day(7)}&to=${day(8)}`)).toMatchObject([{ memberId: b.id, status: "booked" }])
-  })
-})
-
-describe("stocktakes", () => {
-  it("counts scans, notices strays and marks what's missing", async () => {
-    const { client } = await workspace()
-    const { id: location } = await client.ok("POST", "/org/locations", { name: "Studio" })
-    const [a, b] = [await addItem(client, { locationId: location }), await addItem(client, { locationId: location })]
-    const stray = await addItem(client)
-    const { id } = await client.ok("POST", "/audits", { name: "Q1", locationId: location })
-    const code = async (item: string) => (await client.ok("GET", `/equipment/${item}`)).code
-    expect(await client.ok("POST", `/audits/${id}/scan`, { code: `https://keep.test/s/${await code(a)}` })).toMatchObject({ outcome: "found" })
-    expect(await client.ok("POST", `/audits/${id}/scan`, { code: await code(a) })).toMatchObject({ outcome: "already" })
-    expect(await client.ok("POST", `/audits/${id}/scan`, { equipmentId: stray })).toMatchObject({ outcome: "extra" })
-    expect(await client.ok("GET", `/audits/${id}`)).toMatchObject({ expected: 2, found: 1, extra: 1 })
-    await client.ok("POST", `/audits/${id}/complete`, { markMissingLost: true })
-    expect((await client.ok("GET", `/equipment/${b}`)).status).toBe("lost")
-    expect((await client.ok("GET", `/equipment/${a}`)).status).toBe("available")
-    await client.fails(409, "POST", `/audits/${id}/scan`, { equipmentId: b })
-    const { id: second } = await client.ok("POST", "/audits", { name: "Q2" })
-    await client.ok("POST", `/audits/${second}/scan`, { equipmentId: b })
-    expect((await client.ok("GET", `/equipment/${b}`)).status).toBe("available")
   })
 })
 

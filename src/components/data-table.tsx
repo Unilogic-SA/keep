@@ -230,7 +230,7 @@ export function DataTable<T extends { id: string }>({ id, data, columns, noun, t
 }
 
 /** `onOpen` for tables whose rows have a page of their own. */
-export function useOpen<T extends { id: string }>(to: "/assets/$id" | "/people/$id" | "/requests/$id" | "/stocktakes/$id") {
+export function useOpen<T extends { id: string }>(to: "/assets/$id" | "/people/$id" | "/requests/$id") {
   const navigate = useNavigate()
   return (row: T) => void navigate({ to, params: { id: row.id } })
 }

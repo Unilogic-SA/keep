@@ -6,7 +6,7 @@ export type Role = (typeof ROLES)[number]
 export const ROLE_META: Record<Role, { label: string; description: string }> = {
   owner: { label: "Owner", description: "Everything, including deleting the workspace" },
   admin: { label: "Admin", description: "Runs the workspace: subscriptions, people and settings" },
-  manager: { label: "Manager", description: "Looks after assets, requests and stocktakes" },
+  manager: { label: "Manager", description: "Looks after assets, requests and repairs" },
   member: { label: "Member", description: "Sees what's with them, borrows and books assets, and files requests" },
 }
 
@@ -15,7 +15,6 @@ export type Permission =
   | "equipment.costs"
   | "requests.manage"
   | "bookings.manage"
-  | "audits.manage"
   | "people.view"
   | "people.manage"
   | "subscriptions.manage"
@@ -29,7 +28,6 @@ const REQUIRED: Record<Permission, Role> = {
   "equipment.costs": "manager",
   "requests.manage": "manager",
   "bookings.manage": "manager",
-  "audits.manage": "manager",
   "people.view": "manager",
   "people.manage": "admin",
   "subscriptions.manage": "admin",
