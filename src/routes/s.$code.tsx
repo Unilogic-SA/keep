@@ -1,11 +1,11 @@
-import { formatCode, normalizeCode } from "@shared/domain"
+import { formatCode, normalizeCode, SAMPLE_CODE } from "@shared/domain"
 import type { RequestType } from "@shared/domain"
 import { publicRequestSchema } from "@shared/schemas"
-import type { PublicTag, ScanResult } from "@shared/types"
+import type { Me, PublicTag, ScanResult } from "@shared/types"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { cn } from "cn"
-import { ArrowLeftIcon, ArrowRightLeftIcon, CircleCheckIcon, HandHelpingIcon, HouseIcon, InfoIcon, PackagePlusIcon, ScanLineIcon, SearchXIcon, TagIcon, Undo2Icon, UserPlusIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightLeftIcon, CircleCheckIcon, HandHelpingIcon, HouseIcon, InfoIcon, PackagePlusIcon, QrCodeIcon, ScanLineIcon, SearchXIcon, TagIcon, Undo2Icon, UserPlusIcon } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
 import { AssetTag } from "@/components/brand"
 import { BusyButton } from "@/components/busy-button"
@@ -15,8 +15,8 @@ import { Field, FieldGroup, FormError, Input, Textarea } from "@/components/form
 import { useTitle } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
 import { Splash } from "@/components/states"
-import { Thumb } from "@/components/thumb"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { fileUrl, Thumb } from "@/components/thumb"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { openAssign, openReturn } from "@/features/custody"
@@ -39,15 +39,16 @@ export const Route = createFileRoute("/s/$code")({
   loader: async ({ params, context }) => {
     const code = normalizeCode(params.code)
     const me = await context.queryClient.ensureQueryData(meQuery).catch(() => null)
+    if (code === SAMPLE_CODE) return { code, mine: null, tag: null, org: me?.org ?? null }
     if (me?.org) {
       try {
         const [mine] = await Promise.all([api<ScanResult>("GET", `/tags/${code}`), context.queryClient.ensureQueryData(catalogQuery)])
-        return { code, mine, tag: null }
+        return { code, mine, tag: null, org: null }
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) throw error
       }
     }
-    return { code, mine: null, tag: await api<PublicTag>("GET", `/public/tag/${code}`) }
+    return { code, mine: null, tag: await api<PublicTag>("GET", `/public/tag/${code}`), org: null }
   },
   pendingComponent: Splash,
   errorComponent: ({ error }) => <EmptyState className="min-h-dvh" icon={<SearchXIcon />} title="We can't open this label" action={<Button asChild variant="outline"><a href="/">Go to the start page</a></Button>}>{messageOf(error)}</EmptyState>,
@@ -55,7 +56,8 @@ export const Route = createFileRoute("/s/$code")({
 })
 
 function ScanPage() {
-  const { code, mine, tag } = Route.useLoaderData()
+  const { code, mine, tag, org } = Route.useLoaderData()
+  if (code === SAMPLE_CODE) return <SampleScan org={org} />
   if (!mine) return <PublicScan code={code} tag={tag!} />
   return mine.equipmentId ? <TeamScan id={mine.equipmentId} /> : <BlankLabel code={code} />
 }
@@ -178,6 +180,24 @@ function PublicScan({ code, tag }: { code: string; tag: PublicTag }) {
       {contact}
       {signIn}
     </>,
+  )
+}
+
+/** Where the label drawn at sign-up and under Branding leads: what a stranger sees, with nothing behind it. */
+function SampleScan({ org }: { org: Me["org"] }) {
+  const [tapped, setTapped] = useState(false)
+  useTitle("Sample label")
+  return (
+    <VisitorPage name={org?.name ?? "Your company"} accent={org?.settings.accent ?? ""} logo={org?.logoFileId ? fileUrl(org.logoFileId) : null}>
+      <Alert><QrCodeIcon /><AlertTitle>This is a sample</AlertTitle><AlertDescription>It's what anyone sees when they scan one of your labels. No app and no account needed.</AlertDescription></Alert>
+      <Card className="gap-0 py-0">
+        <Thumb icon="laptop" className="h-24 w-full rounded-none" />
+        <CardContent className="py-4"><h1 className="text-xl font-semibold tracking-tight">MacBook Pro 14</h1><div className="mt-2 flex flex-wrap items-center gap-2"><AssetTag>{`${org?.assetPrefix ?? "KEEP"}-0012`}</AssetTag><span className="text-muted-foreground">Computers</span></div></CardContent>
+      </Card>
+      <Card className="gap-0 py-0">{(["issue", "return", "service"] as const).map((t) => { const { icon: Icon, ask, hint } = REQUEST_TYPE[t]; return <TapRow key={t} icon={<Icon />} title={ask} hint={hint} onClick={() => setTapped(true)} /> })}</Card>
+      <p role="status" className="min-h-10 text-center text-muted-foreground">{tapped && "On a real label, this opens a short form that goes to whoever looks after the assets."}</p>
+      <Button asChild variant="outline" size="lg"><a href={org ? "/" : "/signup"}>{org ? "Back to Keep" : "Set up your own"}</a></Button>
+    </VisitorPage>
   )
 }
 

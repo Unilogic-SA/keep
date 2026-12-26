@@ -1,3 +1,4 @@
+import { SAMPLE_CODE } from "@shared/domain"
 import { cn } from "cn"
 import { type ReactNode, useDeferredValue, useEffect } from "react"
 import { AssetTag, QrCode, Wordmark } from "@/components/brand"
@@ -5,6 +6,7 @@ import { useTitle } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
 import { applyBrand } from "@/lib/brand"
 import { CategoryIcon } from "@/lib/meta"
+import { scanUrl } from "@/lib/qr"
 
 const PEOPLE: { name: string; title: string; has: [icon: string, name: string][] }[] = [
   { name: "Amahle Dube", title: "Art director", has: [["laptop", "MacBook Pro 14"], ["monitor", "Studio Display"], ["tablet", "iPad Pro"]] },
@@ -27,7 +29,7 @@ function Cover({ workspace }: { workspace: string }) {
   const name = useDeferredValue(workspace.trim() || "Your company")
   const label = (
     <div className="mb-3 flex rotate-3 items-center gap-3.5 rounded-lg bg-white p-3 text-neutral-900 shadow-xl ring-1 ring-black/10">
-      <QrCode text={`${location.origin}/s/KEEP2026`} className="size-20 shrink-0" />
+      <QrCode text={scanUrl(SAMPLE_CODE)} className="size-20 shrink-0" />
       <div className="min-w-0 leading-tight"><p className="truncate text-xs text-neutral-600">{name}</p><p className="mt-1 text-[15px] font-semibold">MacBook Pro 14</p><p className="mt-1.5 font-mono text-xs">KEEP-0012</p></div>
     </div>
   )

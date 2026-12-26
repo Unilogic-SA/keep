@@ -206,11 +206,13 @@ export function inTheDark(hex: string): string {
 export const CODE_ALPHABET = "23456789BCDFGHJKMNPQRSTVWXZ"
 export const CODE_LENGTH = 9
 export const normalizeCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, "")
+/** On the drawings of a label at sign-up and under Branding. It's a character short, so no real label can ever have it. */
+export const SAMPLE_CODE = "KEEP2026"
 export const formatCode = (code: string) => code.replace(/(.{3})(?=.)/g, "$1-")
 
 /** Pulls a label code out of whatever a scanner read: a Keep URL or the bare code. */
 export function parseScan(text: string): string | null {
   const fromUrl = text.match(/\/s\/([a-z0-9-]+)/i)?.[1]
   const code = normalizeCode(fromUrl ?? text)
-  return code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c)) ? code : null
+  return code === SAMPLE_CODE || (code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c))) ? code : null
 }

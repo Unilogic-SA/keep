@@ -1,4 +1,4 @@
-import { inkOn, inTheDark } from "@shared/domain"
+import { inkOn, inTheDark, SAMPLE_CODE } from "@shared/domain"
 import { orgSettingsSchema } from "@shared/schemas"
 import { createFileRoute } from "@tanstack/react-router"
 import { cn } from "cn"
@@ -75,7 +75,7 @@ function Preview({ accent }: { accent: string }) {
           <div className="flex w-28 flex-col gap-2 p-2.5"><span className="flex items-center gap-1.5 font-medium"><OrgLogo org={org} className="size-5 rounded text-[10px]" /><span className="truncate">{org.name}</span></span>{["People", "Assets", "Requests"].map((l, i) => <span key={l} className={cn("rounded px-1.5 py-1 text-muted-foreground", i === 1 && "bg-sidebar-accent font-medium text-foreground")}>{l}</span>)}</div>
           <div className="mt-1.5 flex flex-1 flex-col gap-2.5 rounded-tl-lg bg-background p-3 ring-1 ring-foreground/10"><span className="flex items-center justify-between font-medium">Assets<span className="rounded-md bg-primary px-2 py-1 text-primary-foreground">Add an asset</span></span>{[60, 80, 50].map((w) => <span key={w} className="h-2 rounded-full bg-muted" style={{ width: `${w}%` }} />)}</div>
         </div>
-        <div className="w-fit overflow-hidden rounded-sm shadow-sm ring-1 ring-black/10"><Label data={{ key: "p", code: "KEEP2026", name: "MacBook Pro 14", tag: `${org.assetPrefix}-0042` }} size={[63.5, 24]} workspace={org.name} style={{ showName: true, showWorkspace: true, message: "" }} /></div>
+        <div className="w-fit overflow-hidden rounded-sm shadow-sm ring-1 ring-black/10"><Label data={{ key: "p", code: SAMPLE_CODE, name: "MacBook Pro 14", tag: `${org.assetPrefix}-0042` }} size={[63.5, 24]} workspace={org.name} style={{ showName: true, showWorkspace: true, message: "" }} /></div>
       </div>
       <div className="flex flex-col items-center gap-2.5 self-start rounded-2xl bg-background p-3.5 shadow-sm ring-1 ring-foreground/10 max-sm:hidden">
         <OrgLogo org={org} className="size-8 rounded-md" /><span className="text-center text-muted-foreground">Belongs to {org.name}</span>
