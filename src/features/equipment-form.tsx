@@ -8,14 +8,16 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { BusyButton } from "@/components/busy-button"
 import { DatePicker } from "@/components/date-picker"
+import { markFirstAsset } from "@/components/delight"
 import { DialogContent } from "@/components/dialogs"
 import { Field, FormError, Input, MoneyInput, NumberInput, Textarea } from "@/components/form"
+import { faceIcon } from "@/components/person"
 import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
 import { useForm } from "@/lib/form"
 import { uploadFile } from "@/lib/image"
 import { CONDITION } from "@/lib/meta"
-import { act, refresh, useCatalog, useSession } from "@/lib/queries"
+import { act, equipmentQuery, queryClient, refresh, useCatalog, useSession } from "@/lib/queries"
 import { plural } from "@/lib/utils"
 import { PhotoDrop } from "./files"
 import { categoryOptions, createCategory, createLocation, createPerson, enumOptions, locationOptions, memberOptions } from "./options"
@@ -44,7 +46,9 @@ export function EquipmentForm({ item, copyOf, claim, holderId: forPerson, close,
       await act({ method: "PATCH", path: `/equipment/${item.id}`, body: data }, "Changes saved")
       return close()
     }
+    const first = queryClient.getQueryData(equipmentQuery.queryKey)?.length === 0
     const { ids } = await act<{ ids: string[] }>({ method: "POST", path: "/equipment", body: { ...data, holderId, quantity } })
+    if (first) markFirstAsset(ids[0]!)
     // The item exists by now, so a failed photo or label shouldn't look like a failed save.
     try {
       if (claim) await act({ method: "POST", path: `/tags/${claim}/claim`, body: { equipmentId: ids[0] } })
@@ -59,7 +63,7 @@ export function EquipmentForm({ item, copyOf, claim, holderId: forPerson, close,
       toast.success(`${plural(ids.length, "asset")} added`, { action: { label: "Print labels", onClick: () => navigate({ to: "/labels", search: { ids: ids.join(",") } }) } })
     } else {
       const who = holderId ? catalog.member.get(holderId)?.name : undefined
-      toast.success(who ? `${data.name} added and given to ${who}` : `${data.name} added`, { action: { label: "Print label", onClick: () => navigate({ to: "/labels", search: { ids: ids[0]! } }) } })
+      toast.success(who ? `${data.name} added and given to ${who}` : `${data.name} added`, { icon: who ? faceIcon(who) : undefined, action: { label: "Print label", onClick: () => navigate({ to: "/labels", search: { ids: ids[0]! } }) } })
       // Added for someone, you were in the middle of kitting them out: stay where you are.
       if (!forPerson) void navigate({ to: "/assets/$id", params: { id: ids[0]! } })
     }

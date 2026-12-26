@@ -51,7 +51,7 @@ function Person() {
     <Page title={p.name} width="medium" parent={{ to: "/people", label: "People" }} heading={
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <PersonAvatar name={p.name} className="size-14 [&_[data-slot=avatar-fallback]]:text-lg" />
+          <PersonAvatar name={p.name} left={!p.active} className="size-14" />
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">{p.name}{!p.active && <Badge variant="secondary">Left</Badge>}</h1>
             <p className="text-muted-foreground">{[p.title, p.team].filter(Boolean).join(", ") || ROLE_META[p.role].label}</p>

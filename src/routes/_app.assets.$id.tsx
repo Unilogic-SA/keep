@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import type { ReactNode } from "react"
 import { AssetTag, ScanCode } from "@/components/brand"
+import { Copyable, useFirstAsset } from "@/components/delight"
 import { confirm, openDialog } from "@/components/dialogs"
 import { Count } from "@/components/filters"
 import { Page } from "@/components/page"
@@ -47,6 +48,7 @@ function AssetPage() {
   const { org, today, can } = useSession()
   const catalog = useCatalog()
   const navigate = useNavigate({ from: Route.fullPath })
+  const firstAsset = useFirstAsset(id)
   const manage = can("equipment.manage")
   const category = catalog.category.get(item.categoryId ?? "")
   const kit = catalog.kit.get(item.kitId ?? "")
@@ -62,7 +64,7 @@ function AssetPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           <button type="button" disabled={!cover} onClick={() => cover && openPhoto(cover, { canEdit: manage, isCover: true })} aria-label="View photo" className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Thumb fileId={cover?.id} icon={category?.icon} className="size-14 rounded-xl" /></button>
-          <div className="min-w-0"><h1 className="text-xl font-semibold tracking-tight">{item.name}</h1><div className="mt-1.5 flex flex-wrap items-center gap-2"><AssetTag>{item.assetTag}</AssetTag><AssetStatusBadge status={item.status} condition={item.condition} dueOn={item.dueOn} today={today} /></div></div>
+          <div className="min-w-0"><h1 className="text-xl font-semibold tracking-tight">{item.name}</h1><div className="mt-1.5 flex flex-wrap items-center gap-2"><Copyable text={item.assetTag} what="asset tag"><AssetTag>{item.assetTag}</AssetTag></Copyable><AssetStatusBadge status={item.status} condition={item.condition} dueOn={item.dueOn} today={today} /></div></div>
         </div>
         <Actions item={item} />
       </div>
@@ -76,7 +78,7 @@ function AssetPage() {
             <TabsContent value="details">
               <Section title="Details">
                 <Facts items={[
-                  ["Brand", item.brand], ["Model", item.model], ["Serial number", item.serial && <span className="font-mono text-xs">{item.serial}</span>], ["Category", category?.name], ["Location", catalog.location.get(item.locationId ?? "")?.name],
+                  ["Brand", item.brand], ["Model", item.model], ["Serial number", item.serial && <Copyable text={item.serial} what="serial number"><span className="min-w-0 font-mono text-xs break-all">{item.serial}</span></Copyable>], ["Category", category?.name], ["Location", catalog.location.get(item.locationId ?? "")?.name],
                   ["Kit", kit && (manage ? <Link to="/kits" className="hover:underline">{kit.name}</Link> : kit.name)], ["Condition", CONDITION[item.condition]],
                   ["Bought", item.purchasedOn && <>{formatDate(item.purchasedOn)}{item.vendor && ` from ${item.vendor}`}</>],
                   ["Price", item.priceCents !== null && <span className="tabular-nums">{money(item.priceCents, org.currency)}{bookValue !== null && bookValue !== item.priceCents && <span className="text-muted-foreground">, worth about {money(bookValue, org.currency, "round")} now</span>}</span>],
@@ -121,7 +123,7 @@ function AssetPage() {
         <aside aria-label="Label, photos and documents" className="flex flex-col gap-4">
           {item.code && (
             <Card className="flex-row items-center gap-4 px-(--card-spacing)">
-              <ScanCode code={item.code} className="size-24 shrink-0 ring-1 ring-foreground/10" />
+              <ScanCode code={item.code} drawIn={firstAsset} className="size-24 shrink-0 ring-1 ring-foreground/10" />
               <div className="min-w-0"><p className="text-muted-foreground">Label</p><p className="font-mono text-xs">{formatCode(item.code)}</p>{manage && <Button asChild variant="outline" size="sm" className="mt-2.5"><Link to="/labels" search={{ ids: id }}><PrinterIcon data-icon="inline-start" />Print</Link></Button>}</div>
             </Card>
           )}

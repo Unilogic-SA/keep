@@ -25,7 +25,7 @@ function Profile() {
           <Field label="Name" error={form.errors.name}><Input autoComplete="name" {...form.text("name")} /></Field>
           <Field label="Email"><Input value={me.user.email} disabled /></Field>
         </div>
-        {me.emailEnabled && <SwitchRow label="Email me too" hint="Reminders and replies arrive by email as well as here." checked={form.values.notifyEmail} onChange={(notifyEmail) => form.set({ notifyEmail })} />}
+        {me.emailEnabled && <SwitchRow label="Email me too" hint="Reminders and updates arrive by email as well as here." checked={form.values.notifyEmail} onChange={(notifyEmail) => form.set({ notifyEmail })} />}
       </SettingsForm>
       <p className="px-1 text-muted-foreground">Looking for your password? It's under <Link to="/settings/security" className="text-foreground underline underline-offset-4">Password and devices</Link>.</p>
     </>

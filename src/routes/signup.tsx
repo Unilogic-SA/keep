@@ -3,6 +3,7 @@ import { signupSchema } from "@shared/schemas"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { BusyButton } from "@/components/busy-button"
 import { Field, FieldGroup, FormError, Input, PasswordInput } from "@/components/form"
+import { markFirstVisit } from "@/components/delight"
 import { Picker } from "@/components/picker"
 import { AuthLayout, textLink } from "@/features/auth-layout"
 import { enter, useSkipIfSignedIn } from "@/features/session"
@@ -16,6 +17,7 @@ function Signup() {
   useSkipIfSignedIn()
   const form = useForm(signupSchema, { workspace: "", name: "", email: "", password: "", currency: guessCurrency(), timezone: timezone() }, async (data) => {
     await api("POST", "/auth/signup", { ...data, password: await stretchPassword(data.email, data.password) })
+    markFirstVisit()
     enter("/")
   })
   return (

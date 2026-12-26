@@ -74,7 +74,7 @@ export function Palette() {
             <CommandEmpty>Nothing matches “{query}”.</CommandEmpty>
             {code && <CommandGroup><CommandItem value={`code-${code}`} onSelect={go(() => navigate({ to: "/s/$code", params: { code } }))}><ScanLineIcon />Open label {code}</CommandItem></CommandGroup>}
             {people.length > 0 && <CommandGroup heading="People">{people.map((m) => (
-              <CommandItem key={m.id} value={m.id} onSelect={go(() => navigate({ to: "/people/$id", params: { id: m.id } }))}><PersonAvatar name={m.name} size="sm" />{m.name}{m.team && <CommandShortcut className="tracking-normal">{m.team}</CommandShortcut>}</CommandItem>
+              <CommandItem key={m.id} value={m.id} onSelect={go(() => navigate({ to: "/people/$id", params: { id: m.id } }))}><PersonAvatar name={m.name} size="sm" left={!m.active} />{m.name}{m.team && <CommandShortcut className="tracking-normal">{m.team}</CommandShortcut>}</CommandItem>
             ))}</CommandGroup>}
             {items.length > 0 && <CommandGroup heading="Assets">{items.map((e) => (
               <CommandItem key={e.id} value={e.id} onSelect={go(() => navigate({ to: "/assets/$id", params: { id: e.id } }))}>

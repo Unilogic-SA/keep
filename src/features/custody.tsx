@@ -1,3 +1,4 @@
+import { daysBetween } from "@shared/domain"
 import { checkoutSchema, dueSchema, returnSchema } from "@shared/schemas"
 import type { EquipmentRow } from "@shared/types"
 import { useQuery } from "@tanstack/react-query"
@@ -9,6 +10,7 @@ import { BusyButton } from "@/components/busy-button"
 import { DatePicker } from "@/components/date-picker"
 import { DialogContent, openDialog } from "@/components/dialogs"
 import { CheckRow, Choice, Field, FormError, Input, Textarea } from "@/components/form"
+import { faceIcon } from "@/components/person"
 import { Picker } from "@/components/picker"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -48,7 +50,10 @@ function AssignDialog({ items, to, close }: { items?: Item[]; to?: { id: string;
     const who = data.memberId === member.id ? "you" : (to?.name ?? people.get(data.memberId)?.name)
     const what = subject(data.ids.map((id) => ({ id, name: byId.get(id)?.name ?? "It" })))
     // The next thing is often a signature, so the form is one tap from here.
-    toast.success(length === "keep" ? `${what} assigned to ${who}` : `${what} lent to ${who} until ${formatDate(data.dueOn!)}`, can("people.view") ? { action: { label: "Handover form", onClick: () => void navigate({ to: "/people/$id/handover", params: { id: data.memberId } }) } } : undefined)
+    toast.success(length === "keep" ? `${what} assigned to ${who}` : `${what} lent to ${who} until ${formatDate(data.dueOn!)}`, {
+      icon: faceIcon(people.get(data.memberId)?.name ?? to?.name ?? member.name),
+      action: can("people.view") ? { label: "Handover form", onClick: () => void navigate({ to: "/people/$id/handover", params: { id: data.memberId } }) } : undefined,
+    })
     close()
   })
   const { values: v, errors: e, set, text } = form
@@ -128,15 +133,23 @@ function DueDialog({ items, dueOn, close }: { items: Item[]; dueOn: string | nul
 
 /** Taking things back. Start it from the assets themselves, or with nothing and choose them here. */
 function ReturnDialog({ items, from, close }: { items?: Item[]; from?: string; close: () => void }) {
-  const { can } = useSession()
+  const { can, today } = useSession()
   const { locations, member: people } = useCatalog()
   const { data: equipment = [] } = useEquipment()
   const form = useForm(returnSchema, { ids: items?.map((i) => i.id) ?? [], condition: null as keyof typeof CONDITION | null, locationId: null as string | null, note: "" }, async (data): Promise<void> => {
     const back = data.ids.map((id) => items?.find((i) => i.id === id) ?? { id, name: equipment.find((e) => e.id === id)?.name ?? "It" })
+    // Worked out before they're returned, because after that nobody has them.
+    const rows = data.ids.flatMap((id) => equipment.find((e) => e.id === id) ?? [])
+    const holders = new Set(rows.map((e) => e.holderId)), due = new Set(rows.map((e) => e.dueOn))
+    const holder = holders.size === 1 ? people.get(rows[0]?.holderId ?? "")?.name : undefined
+    const spare = due.size === 1 && rows[0]?.dueOn ? daysBetween(today, rows[0].dueOn) : -1
     await act({ method: "POST", path: "/equipment/return", body: data })
     // Something handed back broken usually goes straight out to be fixed.
     const fix = data.condition === "broken" && back.length === 1 && can("equipment.manage") ? back[0] : undefined
-    toast.success(`${subject(back)} returned`, fix ? { action: { label: "Send for repair", onClick: () => openRepair({ equipmentId: fix.id }) } } : undefined)
+    toast.success(spare < 0 ? `${subject(back)} returned` : `${subject(back)} returned, ${spare ? `${plural(spare, "day")} early` : "right on time"}`, {
+      icon: holder ? faceIcon(holder) : undefined,
+      action: fix ? { label: "Send for repair", onClick: () => openRepair({ equipmentId: fix.id }) } : undefined,
+    })
     close()
   })
   const { values: v, set, text } = form

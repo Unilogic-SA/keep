@@ -52,7 +52,7 @@ function People() {
 
   const columns = useMemo<Column<PersonRow>[]>(() => [
     { id: "name", header: "Name", fixed: true, sort: (p) => p.name, cell: (p) => (
-      <div className="flex items-center gap-3"><PersonAvatar name={p.name} />
+      <div className="flex items-center gap-3"><PersonAvatar name={p.name} left={!p.active} />
         <div className="min-w-0"><Link to="/people/$id" params={{ id: p.id }} className="block truncate font-medium hover:underline">{p.name}{p.id === member.id && <span className="font-normal text-muted-foreground"> (you)</span>}</Link><p className="truncate text-muted-foreground">{p.title ?? p.email}</p></div>
       </div>
     ) },
@@ -86,7 +86,7 @@ function People() {
           manage && p.active && p.email && p.access !== "active" && { label: p.access === "invited" ? "Send another invitation" : "Invite to sign in", icon: <MailIcon />, onSelect: () => void sendInvite(p) },
         ]}
         mobile={(p) => (
-          <Link to="/people/$id" params={{ id: p.id }} className="flex items-center gap-3"><PersonAvatar name={p.name} />
+          <Link to="/people/$id" params={{ id: p.id }} className="flex items-center gap-3"><PersonAvatar name={p.name} left={!p.active} />
             <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span><span className="block truncate text-muted-foreground">{p.holding ? p.preview.join(", ") : (p.title ?? "Nothing assigned")}</span></span>
             {p.overdue > 0 ? <Badge variant="destructive">{p.overdue} overdue</Badge> : p.holding > 0 && <Badge variant="secondary" aria-label={plural(p.holding, "asset")}>{p.holding}</Badge>}
           </Link>

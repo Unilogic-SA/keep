@@ -84,7 +84,7 @@ function RequestPage() {
       <div className="grid grid-cols-1 items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_18.5rem]">
         <Card className="gap-6">
           <CardContent className="flex gap-3">
-            <PersonAvatar name={r.requesterName} />
+            <PersonAvatar name={r.requesterName} visitor={!r.requesterId} />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-medium">{r.requesterName}</span><time title={formatDateTime(r.createdAt)} className="text-muted-foreground">{timeAgo(r.createdAt)}</time>{r.viaLabel && <Badge variant="secondary"><QrCodeIcon />Scanned the label</Badge>}</p>
               {r.body ? <p className="mt-1.5 break-words whitespace-pre-wrap">{r.body}</p> : <p className="mt-1.5 text-muted-foreground">No details given.</p>}

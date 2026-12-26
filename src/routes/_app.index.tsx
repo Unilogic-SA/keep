@@ -7,10 +7,11 @@ import {
   CalendarClockIcon, CalendarPlusIcon, ChevronRightIcon, CircleCheckIcon, ClockIcon, CreditCardIcon, InboxIcon, type LucideIcon, MessageSquarePlusIcon, PackageIcon, PackagePlusIcon, PaletteIcon, PlusIcon,
   QrCodeIcon, ScanLineIcon, SearchIcon, ShieldAlertIcon, SquareArrowOutUpRightIcon, Undo2Icon, UploadIcon, UserPlusIcon, WrenchIcon, XIcon,
 } from "lucide-react"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useMemo, useState } from "react"
+import { Burst, useFirstVisit } from "@/components/delight"
 import { EmptyState } from "@/components/empty-state"
 import { Page } from "@/components/page"
-import { PersonAvatar } from "@/components/person"
+import { PersonAvatar, personColours } from "@/components/person"
 import { Quiet, Row, Rows, RowText, Section, SeeAll } from "@/components/section"
 import { Tip } from "@/components/tip"
 import { Button } from "@/components/ui/button"
@@ -40,16 +41,21 @@ const COLUMN = "flex min-w-0 flex-col gap-4"
 
 function Home() {
   const { data } = useSuspenseQuery(dashboardQuery)
-  const { me, today, can } = useSession()
+  const { me, org, member, today, can } = useSession()
   const hour = new Date().getHours()
-  const hello = `Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, ${me.user.name.split(" ")[0]}`
+  const first = useFirstVisit()
+  const you = me.user.name.split(" ")[0]
+  // Whoever set the workspace up is new to Keep. Whoever was invited is joining a company they know.
+  const hello = first ? `Welcome to ${member.role === "owner" ? "Keep" : org.name}, ${you}` : `Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, ${you}`
+  const colours = useMemo(() => ["var(--primary)", ...personColours(me.user.name)], [me.user.name])
   const manage = can("equipment.manage")
   return (
     <Page title="Home" heading={
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{hello}</h1>
-          <p className="text-muted-foreground">{new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${today}T00:00:00Z`))}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          {first && <span className="relative shrink-0"><Burst colours={colours} /><PersonAvatar name={me.user.name} size="lg" className="animate-in duration-300 zoom-in-50 fade-in-0" /></span>}
+          <div className="min-w-0"><h1 className="text-xl font-semibold tracking-tight">{hello}</h1>
+          <p className="text-muted-foreground">{new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${today}T00:00:00Z`))}</p></div>
         </div>
         {/* "Who has the drone?" is the question asked most, so the answer starts here. */}
         <Button variant="outline" size="lg" onClick={openPalette} className="w-full justify-start pr-2 font-normal text-muted-foreground sm:w-80">
@@ -214,6 +220,7 @@ function InStock({ stock }: { stock: EquipmentRow[] }) {
 
 function Bookings({ list }: { list: BookingInfo[] }) {
   const { member } = useCatalog()
+  const { member: me } = useSession()
   if (!list.length) return <Quiet>Nothing booked.</Quiet>
   return (
     <Rows>
@@ -221,7 +228,7 @@ function Bookings({ list }: { list: BookingInfo[] }) {
         <li key={b.id}>
           <Row asChild><Link to="/bookings" search={{ id: b.id }}>
             <PersonAvatar name={member.get(b.memberId ?? "")?.name ?? "?"} />
-            <RowText title={b.title}>{formatRange(b.startsOn, b.endsOn)}, {plural(b.equipmentIds.length, "asset")}</RowText>{b.status === "out" && <BookingStatusBadge status="out" />}
+            <RowText title={b.title}>{b.memberId !== me.id && `${member.get(b.memberId ?? "")?.name.split(" ")[0] ?? "Someone who left"}, `}{formatRange(b.startsOn, b.endsOn)}, {plural(b.equipmentIds.length, "asset")}</RowText>{b.status === "out" && <BookingStatusBadge status="out" />}
           </Link></Row>
         </li>
       ))}

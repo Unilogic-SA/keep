@@ -54,6 +54,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
   handler.current = onCode
   const [problem, setProblem] = useState<string | null>(null)
   const [stranger, setStranger] = useState(false)
+  const [caught, setCaught] = useState(false)
   const [torch, setTorch] = useState<boolean | null>(null)
   const [typing, setTyping] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -83,7 +84,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
               last = { text, at: Date.now() }
               const code = parseScan(text)
               setStranger(!code)
-              if (code) handler.current(code)
+              if (code) { setCaught(true); handler.current(code) }
             }
           }
           timer = setTimeout(tick, 120)
@@ -108,8 +109,8 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
         {problem ? (
           <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 px-8 text-center"><CameraOffIcon className="size-7 stroke-[1.5] opacity-70" /><p role="alert" className="max-w-xs text-sm text-white/85">{problem}</p><Button variant="outline" size="sm" className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:bg-white/10" onClick={() => setAttempt(attempt + 1)}>Try again</Button></div>
         ) : <>
-          {/* The frame is a finder eye with its corners left in: the same shape it's looking for. */}
-          <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute inset-0 size-full"><path d="M22 35V27a5 5 0 0 1 5-5h8M65 22h8a5 5 0 0 1 5 5v8M78 65v8a5 5 0 0 1-5 5h-8M35 78h-8a5 5 0 0 1-5-5v-8" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" /></svg>
+          {/* The frame is a finder eye with its corners left in: the same shape it's looking for. It closes on a label once it has one. */}
+          <svg viewBox="0 0 100 100" aria-hidden className={cn("pointer-events-none absolute inset-0 size-full transition-transform duration-150 ease-out", caught && "scale-75")}><path d="M22 35V27a5 5 0 0 1 5-5h8M65 22h8a5 5 0 0 1 5 5v8M78 65v8a5 5 0 0 1-5 5h-8M35 78h-8a5 5 0 0 1-5-5v-8" fill="none" stroke="#fff" strokeWidth={caught ? 2.4 : 1.4} strokeLinecap="round" /></svg>
           {torch !== null && <button type="button" aria-pressed={torch} aria-label="Torch" onClick={toggleTorch} className={cn("absolute bottom-3 right-3 grid size-11 place-content-center rounded-full bg-black/50", torch && "bg-white text-black")}><FlashlightIcon className="size-5" /></button>}
           {stranger && <p role="status" className="absolute inset-x-6 top-4 rounded-full bg-black/70 px-4 py-2 text-center text-sm">That isn't a Keep label</p>}
         </>}

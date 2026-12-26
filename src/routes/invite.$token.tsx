@@ -5,6 +5,7 @@ import type { InviteInfo } from "@shared/types"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Splash } from "@/components/states"
 import { BusyButton } from "@/components/busy-button"
+import { markFirstVisit } from "@/components/delight"
 import { Field, FieldGroup, FormError, Input, PasswordInput } from "@/components/form"
 import { AuthLayout, textLink } from "@/features/auth-layout"
 import { enter } from "@/features/session"
@@ -29,6 +30,7 @@ function Invite() {
     ctx.addIssue({ code: "custom", path: ["password"], message: invite.hasAccount ? "Enter your password" : "Use at least 10 characters" })
   }), { name: invite.name, password: "" }, async (data) => {
     await api("POST", `/auth/invite/${token}`, { ...data, password: data.password ? await stretchPassword(invite.email, data.password) : undefined })
+    markFirstVisit()
     enter("/")
   })
   return (

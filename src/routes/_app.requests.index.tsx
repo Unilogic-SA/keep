@@ -59,7 +59,7 @@ function Requests() {
     ) },
     { id: "number", header: "Number", sort: (r) => r.number, descFirst: true, cell: (r) => <span className="text-muted-foreground tabular-nums">#{r.number}</span>, className: "max-lg:hidden" },
     ...(manage ? [
-      { id: "from", header: "From", sort: (r) => r.requesterName, cell: (r) => <PersonName name={r.requesterName} /> },
+      { id: "from", header: "From", sort: (r) => r.requesterName, cell: (r) => <PersonName name={r.requesterName} visitor={!r.requesterId} /> },
       { id: "assignee", header: "Assigned to", sort: (r) => catalog.member.get(r.assigneeId ?? "")?.name, cell: (r) => { const who = catalog.member.get(r.assigneeId ?? ""); return who && <PersonName name={who.name} /> }, hidden: true },
     ] satisfies Column<RequestRow>[] : []),
     { id: "status", header: "Status", sort: (r) => r.status, cell: (r) => <RequestStatusBadge status={r.status} /> },

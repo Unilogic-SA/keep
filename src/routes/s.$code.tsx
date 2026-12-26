@@ -159,7 +159,7 @@ function PublicScan({ code, tag }: { code: string; tag: PublicTag }) {
   if (sent) {
     return frame(
       <EmptyState className="py-16" icon={<CircleCheckIcon className="text-success" />} title="Sent, thank you" action={<><Button asChild><Link to="/r/$token" params={{ token: sent.trackToken }}>Follow request #{sent.number}</Link></Button><Button variant="outline" onClick={() => { setSent(null); setType(null) }}>Send another</Button></>}>
-        {tag.workspace} has been told. Follow the request if you want to see their reply.
+        {tag.workspace} has been told. You can follow the request to see where it stands.
       </EmptyState>,
     )
   }
@@ -203,7 +203,7 @@ function PublicForm({ code, type, item, onBack, onSent }: { code: string; type: 
         <Field label="Anything else we should know?" optional error={e.body}><Textarea className="bg-background" {...text("body")} /></Field>
         {(type === "issue" || type === "return" || type === "service") && <PhotoDrop files={photos} onChange={setPhotos} max={3} label="Add a photo" />}
         <Field label="Your name" error={e.name}><Input autoComplete="name" {...text("name")} className="h-11 bg-background" /></Field>
-        <Field label="Email" optional error={e.email} hint="Only used to reply to you"><Input type="email" autoComplete="email" {...text("email")} className="h-11 bg-background" /></Field>
+        <Field label="Email" optional error={e.email} hint="Only used to tell you when it moves along"><Input type="email" autoComplete="email" {...text("email")} className="h-11 bg-background" /></Field>
         <FormError>{form.error}</FormError>
         <BusyButton type="submit" size="lg" className="h-11" busy={form.busy}>Send</BusyButton>
       </FieldGroup>
