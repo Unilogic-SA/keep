@@ -26,7 +26,7 @@ export function Options({ options, isSelected, onPick, onCreate, empty = "Nothin
           {options.map((o) => (
             <CommandItem key={o.value} value={`${o.label} ${o.value}`} keywords={[o.keywords ?? "", o.hint ?? ""]} disabled={o.disabled} onSelect={() => onPick(o.value)} data-checked={isSelected(o.value)}>
               {o.icon && <span className="text-muted-foreground">{o.icon}</span>}
-              <span className="min-w-0 truncate">{o.label}</span>
+              <span className="min-w-0 flex-1 truncate">{o.label}</span>
               {o.hint && <span className="ml-auto max-w-[45%] shrink-0 truncate text-xs text-muted-foreground">{o.hint}</span>}
             </CommandItem>
           ))}
