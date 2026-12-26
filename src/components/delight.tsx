@@ -19,7 +19,7 @@ export function Burst({ colours }: { colours: string[] }) {
     const running = [...ref.current!.children].map((el, i) => {
       const p = pieces[i]!
       return el.animate([
-        { transform: "translate(-50%, -50%) scale(0.2)", opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.55 },
+        { transform: "translate(-50%, -50%) scale(0.2)", opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.88 },
         { transform: `translate(calc(-50% + ${p.x}px), calc(-50% + ${p.y}px)) rotate(${p.turn}deg) scale(1)`, opacity: 0 },
       ], { duration: 850, delay: 200, easing: "cubic-bezier(0.16, 1, 0.3, 1)" })
     })
