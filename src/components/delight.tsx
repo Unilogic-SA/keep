@@ -62,7 +62,7 @@ export function Copyable({ text, what, children, className }: { text: string; wh
     <button type="button" aria-label={`Copy the ${what}, ${text}`} title={`Copy the ${what}`} onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => toast.error("That couldn't be copied. Select it and copy it by hand."))}
       className={cn("group/copy inline-flex max-w-full items-center gap-1.5 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-8", className)}>
       {children}
-      {copied ? <CheckIcon aria-hidden className="size-3.5 shrink-0 text-success" /> : <CopyIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 pointer-coarse:opacity-100" />}
+      {copied ? <CheckIcon aria-hidden className="size-3.5 shrink-0 text-success" /> : <CopyIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground opacity-40 transition-opacity group-hover/copy:opacity-100 group-focus-visible/copy:opacity-100 pointer-coarse:opacity-100" />}
       <span role="status" className="sr-only">{copied && "Copied"}</span>
     </button>
   )
