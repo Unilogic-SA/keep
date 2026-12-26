@@ -15,4 +15,10 @@ window.fetch = async (input, init) => {
   if (path === "/equipment") { sessionStorage.setItem("chk", "new1"); data = undefined; return reply({ ids: [((await load())["/equipment"] as { id: string }[])[0]!.id] }) }
   return reply({ ok: true, id: "x" })
 }
+
+if (new URLSearchParams(location.search).get("slow")) sessionStorage.setItem("slow", "1")
+if (sessionStorage.getItem("slow")) {
+  const slow = () => { for (const a of document.getAnimations()) if (a.playbackRate === 1) a.updatePlaybackRate(0.05); requestAnimationFrame(slow) }
+  slow()
+}
 export {}
