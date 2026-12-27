@@ -216,8 +216,14 @@
   @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
 }
 
+/* A phone is held further from the eyes than it looks, so everything in the app reads one step larger there. */
+@media (width < 48rem) { :root { --text-sm: 0.9375rem; --text-xs: 0.8125rem; } }
+
+/* A strip that scrolls sideways fades at its edges, so it's clear there's more of it. */
+@utility fade-x { mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent); }
+
 @utility scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
-@utility pb-safe { padding-bottom: max(calc(var(--spacing) * 4), env(safe-area-inset-bottom)); }
+@utility pb-safe { padding-bottom: max(calc(var(--spacing) * 4), calc(env(safe-area-inset-bottom) - var(--kb, 0px))); }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

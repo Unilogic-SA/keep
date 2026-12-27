@@ -7,6 +7,7 @@ import { CheckRow, Choice, Field, FormError, Input, MoneyInput, NumberInput, Tex
 import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
 import { useForm } from "@/lib/form"
+import { hasKeys } from "@/lib/keyboard"
 import { currencyOptions } from "@/lib/locale"
 import { CYCLE, SUBSCRIPTION_STATUS } from "@/lib/meta"
 import { act, useCatalog, useSession } from "@/lib/queries"
@@ -29,7 +30,7 @@ function SubscriptionDialog({ row, close }: { row?: SubscriptionRow; close: () =
     <DialogContent size="lg" title={row ? `Edit ${row.name}` : "Add a subscription"} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
       footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="subscription-form" busy={form.busy}>{row ? "Save changes" : "Add subscription"}</BusyButton></>}>
       <form id="subscription-form" onSubmit={form.submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name" error={e.name}><Input autoFocus placeholder="Figma" {...text("name")} /></Field>
+        <Field label="Name" error={e.name}><Input autoFocus={hasKeys} placeholder="Figma" {...text("name")} /></Field>
         {/* Typing "figma.com" is enough. */}
         <Field label="Website" optional error={e.url}><Input placeholder="figma.com" inputMode="url" {...url} onBlur={() => v.url && !/^https?:/i.test(v.url) && set({ url: `https://${v.url}` })} /></Field>
         <Field label="Cost per payment" error={e.costCents}>

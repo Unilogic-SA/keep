@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import { type ComponentProps, type ReactNode, useState, useSyncExternalStore } from "react"
+import { type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode, useState, useSyncExternalStore } from "react"
 import { BusyButton } from "@/components/busy-button"
 import { Field, Input } from "@/components/form"
 import {
@@ -8,24 +8,50 @@ import {
 import * as ui from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
+const onPhone = matchMedia("(max-width: 639px)")
+
+/** Opening a sheet on a phone shouldn't bring up the keyboard before anyone has read it. A field that asks for the cursor still gets it. */
+const settle = (e: Event) => { if (onPhone.matches) { e.preventDefault(); (e.currentTarget as HTMLElement).focus() } }
+
+/** On a phone, a sheet is put away by pulling it down from the top. */
+function pull(e: ReactPointerEvent<HTMLElement>) {
+  const bar = e.currentTarget
+  const sheet = bar.closest<HTMLElement>("[role=dialog]")
+  if (!sheet || !onPhone.matches || e.pointerType === "mouse" || (e.target as HTMLElement).closest("a,button")) return
+  const from = e.clientY, began = e.timeStamp
+  let by = 0
+  const move = (m: PointerEvent) => { by = Math.max(0, m.clientY - from); sheet.style.transition = "none"; sheet.style.transform = by ? `translateY(${by}px)` : "" }
+  const end = (u: PointerEvent) => {
+    bar.removeEventListener("pointermove", move)
+    for (const type of ["pointerup", "pointercancel"] as const) bar.removeEventListener(type, end)
+    if (u.type === "pointerup" && (by > 120 || (by > 30 && by / (u.timeStamp - began) > 0.6))) return sheet.querySelector<HTMLElement>("[data-slot=dialog-close]")?.click()
+    sheet.style.transition = "transform 200ms ease-out"
+    sheet.style.transform = ""
+  }
+  bar.setPointerCapture(e.pointerId)
+  bar.addEventListener("pointermove", move)
+  for (const type of ["pointerup", "pointercancel"] as const) bar.addEventListener(type, end)
+}
+
 type PanelProps = { title: ReactNode; description?: ReactNode; footer?: ReactNode; children: ReactNode; className?: string }
 
-/** A centred dialog on a desktop; a sheet that rises from the bottom on a phone, where thumbs are. The middle scrolls. */
-export function DialogContent({ title, description, footer, children, className, size = "md", ...props }: PanelProps & Omit<ComponentProps<typeof ui.DialogContent>, "title"> & { size?: "sm" | "md" | "lg" | "xl" }) {
+/** A centred dialog on a desktop; a sheet that rises from the bottom on a phone, where thumbs are. The middle scrolls. With `flush`, what's inside does its own scrolling. */
+export function DialogContent({ title, description, footer, children, className, size = "md", flush, ...props }: PanelProps & Omit<ComponentProps<typeof ui.DialogContent>, "title"> & { size?: "sm" | "md" | "lg" | "xl"; flush?: boolean }) {
   return (
-    <ui.DialogContent aria-describedby={undefined} {...props}
+    <ui.DialogContent aria-describedby={undefined} onOpenAutoFocus={settle} {...props}
       className={cn(
         "flex max-h-[min(88dvh,56rem)] flex-col gap-0 p-0",
         { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-4xl" }[size],
-        "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[92dvh] max-sm:max-w-none max-sm:translate-0 max-sm:rounded-b-none max-sm:data-open:slide-in-from-bottom max-sm:data-closed:slide-out-to-bottom",
+        "max-sm:top-auto max-sm:bottom-[var(--kb,0px)] max-sm:left-0 max-sm:max-h-[min(92dvh,calc(var(--room,100dvh)-0.75rem))] max-sm:max-w-none max-sm:translate-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:duration-200 max-sm:ease-out max-sm:data-open:slide-in-from-bottom max-sm:data-open:zoom-in-100 max-sm:data-closed:slide-out-to-bottom max-sm:data-closed:zoom-out-100",
         className,
       )}>
-      <ui.DialogHeader className="p-4 pr-12 pb-0">
+      <ui.DialogHeader onPointerDown={pull} className="p-4 pr-12 pb-0 max-sm:shrink-0 max-sm:touch-none max-sm:pt-6 max-sm:pr-14 max-sm:before:absolute max-sm:before:top-2 max-sm:before:left-1/2 max-sm:before:h-1 max-sm:before:w-9 max-sm:before:-translate-x-1/2 max-sm:before:rounded-full max-sm:before:bg-foreground/15">
         <ui.DialogTitle className="leading-snug">{title}</ui.DialogTitle>
         {description && <ui.DialogDescription>{description}</ui.DialogDescription>}
       </ui.DialogHeader>
-      <div className={cn("min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-4", !footer && "pb-safe")}>{children}</div>
-      {footer && <ui.DialogFooter className="m-0 pb-safe max-sm:rounded-none">{footer}</ui.DialogFooter>}
+      {flush ? <div className={cn("flex min-h-0 flex-1 flex-col pt-2", !footer && "pb-safe")}>{children}</div>
+        : <div className={cn("min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-4", !footer && "pb-safe")}>{children}</div>}
+      {footer && <ui.DialogFooter className="m-0 pb-safe max-sm:shrink-0 max-sm:flex-row max-sm:flex-wrap max-sm:rounded-none max-sm:pt-3 max-sm:*:h-11 max-sm:*:last:flex-1">{footer}</ui.DialogFooter>}
     </ui.DialogContent>
   )
 }
@@ -34,7 +60,7 @@ export function DialogContent({ title, description, footer, children, className,
 export function SidePanel({ title, description, footer, children, open, onClose }: PanelProps & { open: boolean; onClose: () => void }) {
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent aria-describedby={undefined} className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
+      <SheetContent aria-describedby={undefined} onOpenAutoFocus={settle} className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         <SheetHeader className="border-b pr-12">
           <SheetTitle className="text-base">{title}</SheetTitle>
           {description && <SheetDescription asChild><div>{description}</div></SheetDescription>}
@@ -90,7 +116,7 @@ export const confirm = ({ title, body, action, danger }: Question): Promise<bool
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription asChild><div>{body}</div></AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
+        <AlertDialogFooter className="max-sm:flex-row max-sm:*:h-11 max-sm:*:flex-1">
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction variant={danger ? "destructive" : "default"} onClick={() => resolve(true)}>{action}</AlertDialogAction>
         </AlertDialogFooter>

@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { ArrowRightLeftIcon, CalendarClockIcon, MessageSquareWarningIcon, PrinterIcon, Undo2Icon } from "lucide-react"
 import { AssetTag } from "@/components/brand"
 import { RowMenu } from "@/components/data-table"
-import { Row, Rows, RowText } from "@/components/section"
+import { Row, Rows, RowText, wholeRow } from "@/components/section"
 import { Thumb } from "@/components/thumb"
 import { Button } from "@/components/ui/button"
 import { relativeDate } from "@/lib/format"
@@ -37,7 +37,7 @@ export function HoldingRows({ items, from }: { items: EquipmentRow[]; from?: str
         <li key={e.id}>
           <Row>
             <Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} />
-            <RowText title={<Link to="/assets/$id" params={{ id: e.id }} className="hover:underline">{e.name}</Link>}>
+            <RowText title={<Link to="/assets/$id" params={{ id: e.id }} className={wholeRow}>{e.name}</Link>}>
               {e.dueOn ? `${e.dueOn < today ? "Was due" : "Due back"} ${relativeDate(e.dueOn, today)}` : [e.brand, e.model].filter(Boolean).join(" ") || category.get(e.categoryId ?? "")?.name}
             </RowText>
             <AssetTag className="max-sm:hidden">{e.assetTag}</AssetTag>
