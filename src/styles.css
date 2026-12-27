@@ -4,6 +4,8 @@
 @import "@fontsource-variable/geist-mono/wght.css";
 
 @custom-variant dark (&:is(.dark *));
+/* While an iPhone's keyboard covers half the screen. See `lib/keyboard.ts`. */
+@custom-variant keys (&:is([data-keys] *));
 
 @theme inline {
     --font-heading: var(--font-sans);

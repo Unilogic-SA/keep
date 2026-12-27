@@ -62,7 +62,7 @@ export function ItemPicker({ value, onChange, only, blocked, hint, single, split
   const find = (
     <>
       {both && (
-        <Tabs value={from} onValueChange={(v) => setFrom(v as typeof from)}>
+        <Tabs value={from} onValueChange={(v) => setFrom(v as typeof from)} className="keys:hidden">
           <TabsList aria-label="Where from" className="w-full max-md:h-10!">
             {([["all", isMobile ? "All" : "Everything", pool.length], ["stock", "In stock", stock], ["people", isMobile ? "With people" : "With someone", pool.length - stock]] as const).map(([v, label, n]) => <TabsTrigger aria-controls={undefined} key={v} value={v} className="flex-1">{label}<Count n={n} /></TabsTrigger>)}
           </TabsList>
@@ -80,7 +80,7 @@ export function ItemPicker({ value, onChange, only, blocked, hint, single, split
         <InputGroupAddon><SearchIcon /></InputGroupAddon>
       </InputGroup>
       {usable.length > 0 && !query && (
-        <div className="flex flex-wrap gap-1.5 max-md:no-scrollbar max-md:fade-x max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4">
+        <div className="flex flex-wrap gap-1.5 max-md:no-scrollbar max-md:fade-x max-md:-mx-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 keys:hidden">
           {usable.map((k) => <Button key={k.id} variant="outline" size="xs" onClick={() => onChange([...new Set([...value, ...kitItems(k.id).map((e) => e.id)])])}><PlusIcon data-icon="inline-start" />{k.name} ({kitItems(k.id).length})</Button>)}
         </div>
       )}
@@ -130,7 +130,7 @@ export function ItemPicker({ value, onChange, only, blocked, hint, single, split
                 : <><PlusIcon className="text-muted-foreground" />{single ? "Choose an asset" : chosen.length ? "Choose more" : "Choose assets"}</>}
             </Button>
           </DialogTrigger>
-          <DialogContent flush title={single ? "Choose an asset" : "Choose assets"} className="h-[88dvh]" footer={!single && <DialogClose asChild><Button>{chosen.length ? `Done, ${plural(chosen.length, "asset")} chosen` : "Done"}</Button></DialogClose>}>
+          <DialogContent flush title={single ? "Choose an asset" : "Choose assets"} className="h-[88dvh] keys:[&>[data-slot=dialog-footer]]:hidden" footer={!single && <DialogClose asChild><Button>{chosen.length ? `Done, ${plural(chosen.length, "asset")} chosen` : "Done"}</Button></DialogClose>}>
             <div className="flex min-h-0 flex-1 flex-col gap-2.5 px-4 pt-1">{find}</div>
           </DialogContent>
         </Dialog>
