@@ -1,7 +1,7 @@
 import type { EquipmentRow } from "@shared/types"
 import { cn } from "cn"
 import { ChevronsUpDownIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { AssetTag } from "@/components/brand"
 import { DialogContent } from "@/components/dialogs"
 import { Count } from "@/components/filters"
@@ -40,7 +40,9 @@ export function ItemPicker({ value, onChange, only, blocked, hint, single, split
   const { data = [], isPending } = useEquipment()
   const { category, kits } = useCatalog()
   const isMobile = useIsMobile()
-  const [open, setOpen] = useState(startOpen)
+  const [open, setOpen] = useState(false)
+  // Once the sheet it belongs to has come up, so one follows the other.
+  useEffect(() => { if (!startOpen) return; const t = setTimeout(() => setOpen(true), 220); return () => clearTimeout(t) }, [startOpen])
   const [query, setQuery] = useState("")
   const [from, setFrom] = useState<"all" | "stock" | "people">("all")
   const pool = useMemo(() => (only ? data.filter((e) => only(e) || value.includes(e.id)) : data), [data, only, value])

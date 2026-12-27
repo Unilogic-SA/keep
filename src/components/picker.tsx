@@ -19,7 +19,7 @@ export function Options({ options, isSelected, onPick, onCreate, empty = "Nothin
   const name = query.trim()
   const exists = options.some((o) => o.label.toLowerCase() === name.toLowerCase())
   return (
-    <Command loop className="max-md:min-h-0 max-md:px-2" filter={(value, q, keywords) => ([value, ...(keywords ?? [])].join(" ").toLowerCase().includes(q.toLowerCase()) ? 1 : 0)}>
+    <Command loop className="max-md:min-h-0 max-md:px-3" filter={(value, q, keywords) => ([value, ...(keywords ?? [])].join(" ").toLowerCase().includes(q.toLowerCase()) ? 1 : 0)}>
       {/* Hidden rather than gone on a short list, so the arrow keys and typing still work. */}
       <div className={cn(!searchable(options, onCreate) && (hasKeys ? "sr-only" : "hidden"))}>
         <CommandInput value={query} onValueChange={setQuery} autoFocus={hasKeys} placeholder={onCreate ? "Search or add new" : "Search"} aria-label="Search" />

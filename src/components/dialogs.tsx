@@ -42,11 +42,11 @@ export function DialogContent({ title, description, footer, children, className,
       className={cn(
         "flex max-h-[min(88dvh,56rem)] flex-col gap-0 p-0",
         { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-4xl" }[size],
-        "max-sm:top-auto max-sm:bottom-[var(--kb,0px)] max-sm:left-0 max-sm:max-h-[min(92dvh,calc(var(--room,100dvh)-0.75rem))] max-sm:max-w-none max-sm:translate-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:duration-200 max-sm:ease-out max-sm:data-open:slide-in-from-bottom max-sm:data-open:zoom-in-100 max-sm:data-closed:slide-out-to-bottom max-sm:data-closed:zoom-out-100",
+        "max-sm:top-auto max-sm:bottom-[var(--kb,0px)] max-sm:left-0 max-sm:max-h-[min(92dvh,calc(var(--room,100dvh)-0.75rem))] max-sm:max-w-none max-sm:translate-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:duration-200 max-sm:ease-out max-sm:data-open:slide-in-from-bottom max-sm:data-open:zoom-in-100 max-sm:data-closed:slide-out-to-bottom max-sm:data-closed:zoom-out-100 max-sm:*:data-[slot=dialog-close]:top-3.5",
         className,
       )}>
       <ui.DialogHeader onPointerDown={pull} className="p-4 pr-12 pb-0 max-sm:shrink-0 max-sm:touch-none max-sm:pt-6 max-sm:pr-14 max-sm:before:absolute max-sm:before:top-2 max-sm:before:left-1/2 max-sm:before:h-1 max-sm:before:w-9 max-sm:before:-translate-x-1/2 max-sm:before:rounded-full max-sm:before:bg-foreground/15">
-        <ui.DialogTitle className="leading-snug">{title}</ui.DialogTitle>
+        <ui.DialogTitle className="leading-snug max-sm:text-[17px] max-sm:font-semibold">{title}</ui.DialogTitle>
         {description && <ui.DialogDescription>{description}</ui.DialogDescription>}
       </ui.DialogHeader>
       {flush ? <div className={cn("flex min-h-0 flex-1 flex-col pt-2", !footer && "pb-safe")}>{children}</div>
