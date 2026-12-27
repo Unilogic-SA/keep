@@ -8,14 +8,13 @@ import {
 import type { ReactNode } from "react"
 import { confirm, openDialog } from "@/components/dialogs"
 import { EmptyState } from "@/components/empty-state"
-import { Count } from "@/components/filters"
-import { Page } from "@/components/page"
+import { Page, TabStrip } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
-import { Facts, Quiet, Row, Rows, RowText, Section } from "@/components/section"
+import { Facts, Quiet, Row, Rows, RowText, Section, wholeRow } from "@/components/section"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { openAssignTo, openReturn } from "@/features/custody"
 import { EquipmentForm } from "@/features/equipment-form"
 import { HoldingRows } from "@/features/holding"
@@ -57,7 +56,7 @@ function Person() {
             <p className="text-muted-foreground">{[p.title, p.team].filter(Boolean).join(", ") || ROLE_META[p.role].label}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:*:data-[slot=button]:min-w-0 max-sm:*:data-[slot=button]:flex-auto max-sm:*:data-[slot=button]:px-2">
           {p.active && can("equipment.manage") && <Button onClick={() => openAssignTo(p)}><PackagePlusIcon data-icon="inline-start" />Assign assets</Button>}
           <PersonMenu p={p} />
         </div>
@@ -65,7 +64,7 @@ function Person() {
     }>
       <div className="grid grid-cols-1 items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_18.5rem]">
         <Tabs value={tab} onValueChange={(t) => navigate({ search: { tab: t === "assets" ? undefined : t }, replace: true })} className="min-w-0 gap-4">
-          <div className="no-scrollbar -mx-4 overflow-x-auto px-4 pb-1"><TabsList variant="line" className="pointer-coarse:h-10!">{tabs.map((t) => <TabsTrigger key={t.value} value={t.value} className="px-2.5 first:pl-0">{t.label}<Count n={t.count} /></TabsTrigger>)}</TabsList></div>
+          <TabStrip tabs={tabs} />
 
           <TabsContent value="assets" className="flex flex-col gap-4">
             {!p.equipment.length ? (
@@ -84,7 +83,7 @@ function Person() {
             <Section flush title="Past assets" description={`What ${self ? "you" : first} had before`}>
               {back.length ? <Rows>{back.map((h) => (
                 <li key={h.id}><Row>
-                  <RowText title={<Link to="/assets/$id" params={{ id: h.equipmentId }} className="hover:underline">{h.equipmentName}</Link>}>{[h.project && `For ${h.project}`, h.returnNote && `“${h.returnNote}”`].filter(Boolean).join(", ") || null}</RowText>
+                  <RowText title={<Link to="/assets/$id" params={{ id: h.equipmentId }} className={wholeRow}>{h.equipmentName}</Link>}>{[h.project && `For ${h.project}`, h.returnNote && `“${h.returnNote}”`].filter(Boolean).join(", ") || null}</RowText>
                   <span className="shrink-0 text-right text-muted-foreground">{formatDate(new Date(h.outAt).toISOString().slice(0, 10))} – {formatDate(new Date(h.returnedAt!).toISOString().slice(0, 10))}</span>
                 </Row></li>
               ))}</Rows> : <Quiet>Nothing's come back or moved on yet.</Quiet>}
@@ -121,7 +120,7 @@ function Software({ p }: { p: PersonDetail }) {
   const { can } = useSession()
   return (
     <Section flush title="Software" description="Seats they use">
-      <Rows>{p.subscriptions.map((s) => <li key={s.id}><Row><span className="min-w-0 flex-1 truncate font-medium">{can("subscriptions.manage") ? <Link to="/subscriptions" search={{ id: s.id }} className="hover:underline">{s.name}</Link> : s.name}</span><SubscriptionStatusBadge status={s.status} /></Row></li>)}</Rows>
+      <Rows>{p.subscriptions.map((s) => <li key={s.id}><Row><span className="min-w-0 flex-1 truncate font-medium">{can("subscriptions.manage") ? <Link to="/subscriptions" search={{ id: s.id }} className={wholeRow}>{s.name}</Link> : s.name}</span><SubscriptionStatusBadge status={s.status} /></Row></li>)}</Rows>
     </Section>
   )
 }

@@ -6,7 +6,7 @@ import { ClockIcon, MailIcon, PackagePlusIcon, PencilIcon, PlusIcon, SearchIcon 
 import { useMemo } from "react"
 import { type Column, DataTable, useOpen } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
-import { Facet, SearchBox, Views } from "@/components/filters"
+import { SearchBox, Views } from "@/components/filters"
 import { Page } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
 import { Badge } from "@/components/ui/badge"
@@ -74,12 +74,10 @@ function People() {
 
   return (
     <Page title="People" tabs={<Views value={view.value} onChange={(v) => set({ view: v === "active" ? undefined : v })} options={VIEWS.map((v) => ({ ...v, count: filtered.filter(v.test).length })).filter((v) => v.count || v.value === "active" || v.value === view.value)} />}
-      actions={manage && <Button onClick={() => openPerson()}><PlusIcon data-icon="inline-start" />Add a person</Button>}>
+      actions={manage && <Button onClick={() => openPerson()}><PlusIcon data-icon="inline-start" />Add<span className="max-sm:sr-only"> a person</span></Button>}>
       <DataTable id="people" data={rows} columns={columns} noun="person" sort={{ id: "name" }} reset={JSON.stringify(search)} onOpen={open} label={(p) => p.name}
-        toolbar={<>
-          <SearchBox value={search.q ?? ""} onChange={(q) => set({ q: q || undefined })} placeholder="Search people or what they have" className="sm:w-72" />
-          <Facet label="Team" values={search.team?.split(",") ?? []} onChange={(t) => set({ team: t.join(",") || undefined })} options={teams.map((t) => ({ value: t, label: t }))} />
-        </>}
+        search={<SearchBox value={search.q ?? ""} onChange={(q) => set({ q: q || undefined })} placeholder="Search people or what they have" className="sm:w-72" />}
+        filters={[{ label: "Team", values: search.team?.split(",") ?? [], onChange: (t) => set({ team: t.join(",") || undefined }), options: teams.map((t) => ({ value: t, label: t })) }]}
         actions={(p) => [
           p.active && { label: "Assign assets", icon: <PackagePlusIcon />, onSelect: () => openAssignTo(p) },
           manage && canManageRole(member.role, p.role) && { label: "Edit", icon: <PencilIcon />, onSelect: () => openPerson(p) },

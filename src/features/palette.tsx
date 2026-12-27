@@ -8,12 +8,14 @@ import { openDialog } from "@/components/dialogs"
 import { PersonAvatar } from "@/components/person"
 import { Thumb } from "@/components/thumb"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { AssetStatusBadge, RequestStatusBadge } from "@/lib/meta"
 import { equipmentQuery, requestsQuery, subscriptionsQuery, useCatalog, useSession } from "@/lib/queries"
 import { setTheme } from "@/lib/theme"
 import { openBooking } from "./booking-form"
 import { EquipmentForm } from "./equipment-form"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { openImport } from "./import-dialog"
 import { matches, toWords } from "./item-picker"
 import { PAGES, SETTINGS } from "./nav"
@@ -38,6 +40,7 @@ export function Palette() {
   const subscriptions = useQuery({ ...subscriptionsQuery, enabled: open && can("subscriptions.manage") }).data?.subscriptions ?? []
   useEffect(() => { show = () => { setQuery(""); setOpen(true) }; return () => { show = null } }, [])
 
+  const isMobile = useIsMobile()
   const words = toWords(query)
   const hit = (...text: (string | null | undefined)[]) => { const t = text.join(" ").toLowerCase(); return words.every((w) => t.includes(w)) }
   const go = (run: () => void) => () => { setOpen(false); run() }
@@ -66,11 +69,11 @@ export function Palette() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent showCloseButton={false} aria-describedby={undefined} className="top-2 translate-y-0 overflow-hidden rounded-xl! p-0 sm:top-[14vh] sm:max-w-xl">
+      <DialogContent showCloseButton={false} aria-describedby={undefined} className="top-2 translate-y-0 max-md:max-w-[calc(100%-1rem)] overflow-hidden rounded-xl! p-0 sm:top-[14vh] sm:max-w-xl">
         <DialogTitle className="sr-only">Search</DialogTitle>
         <Command shouldFilter={false} loop className="**:[[cmdk-group-heading]]:pt-3 **:[[cmdk-item]]:min-h-9 pointer-coarse:**:[[cmdk-item]]:min-h-11">
-          <CommandInput value={query} onValueChange={setQuery} placeholder="Search assets and people, or type what you want to do" />
-          <CommandList className="max-h-[min(28rem,65dvh)] scrollbar-thin">
+          <div className="flex items-center *:first:flex-1"><CommandInput value={query} onValueChange={setQuery} autoCapitalize="none" autoCorrect="off" enterKeyHint="go" placeholder={isMobile ? "Search assets, people and more" : "Search assets and people, or type what you want to do"} />{isMobile && <DialogClose asChild><Button variant="ghost" className="mt-1 px-2.5">Cancel</Button></DialogClose>}</div>
+          <CommandList className="max-h-[min(28rem,65dvh)] scrollbar-thin overscroll-contain max-md:max-h-[calc(var(--room,92dvh)-5.5rem)]">
             <CommandEmpty>Nothing matches “{query}”.</CommandEmpty>
             {code && <CommandGroup><CommandItem value={`code-${code}`} onSelect={go(() => navigate({ to: "/s/$code", params: { code } }))}><ScanLineIcon />Open label {code}</CommandItem></CommandGroup>}
             {people.length > 0 && <CommandGroup heading="People">{people.map((m) => (

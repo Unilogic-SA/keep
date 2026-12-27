@@ -64,7 +64,7 @@ function RequestPage() {
     <Page title={`#${r.number} ${r.title}`} width="medium" parent={{ to: "/requests", label: "Requests" }} heading={
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-80"><h1 className="text-xl font-semibold tracking-tight text-balance">{r.title}</h1><p className="mt-1.5 flex flex-wrap items-center gap-2 text-muted-foreground"><RequestStatusBadge status={r.status} /><span className="flex items-center gap-1.5"><type.icon className="size-4" />{type.label} #{r.number}</span></p></div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:*:data-[slot=button]:min-w-0 max-sm:*:data-[slot=button]:flex-auto max-sm:*:data-[slot=button]:px-2">
           {quick}
           {manage && !closed && <BusyButton variant={quick ? "outline" : "default"} busy={busy} onClick={() => patch({ status: "resolved" }, "Marked as resolved")}><CheckIcon data-icon="inline-start" />Resolve</BusyButton>}
           {manage && closed && <BusyButton variant="outline" busy={busy} onClick={() => patch({ status: "open" }, "Reopened")}>Reopen</BusyButton>}
@@ -146,7 +146,7 @@ function Note({ id }: { id: string }) {
   const { values: v } = form
   return (
     <form onSubmit={form.submit} className="flex flex-col gap-2 border-t px-(--card-spacing) pt-6">
-      <InputGroup className="has-disabled:bg-transparent has-disabled:opacity-100 dark:has-disabled:bg-input/30">
+      <InputGroup className="has-disabled:bg-transparent has-disabled:opacity-100 max-md:bg-transparent! max-md:opacity-100! dark:has-disabled:bg-input/30">
         <InputGroupTextarea rows={2} aria-label="Note" aria-invalid={form.errors.body ? true : undefined} placeholder="Add a note: what was done, who you spoke to" {...form.text("body")}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }} />
         <InputGroupAddon align="block-end"><BusyButton type="submit" size="sm" className="ml-auto" busy={form.busy} disabled={!v.body.trim()}>Add note</BusyButton></InputGroupAddon>

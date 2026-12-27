@@ -11,15 +11,14 @@ import type { ReactNode } from "react"
 import { AssetTag, ScanCode } from "@/components/brand"
 import { Copyable, useFirstAsset } from "@/components/delight"
 import { confirm, openDialog } from "@/components/dialogs"
-import { Count } from "@/components/filters"
-import { Page } from "@/components/page"
+import { Page, TabStrip } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
-import { Facts, Quiet, Row, Rows, RowText, Section } from "@/components/section"
+import { Facts, Quiet, Row, Rows, RowText, Section, wholeRow } from "@/components/section"
 import { fileUrl, Thumb } from "@/components/thumb"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { ActivityList } from "@/features/activity"
 import { openBooking } from "@/features/booking-form"
 import { openAssign, openDue, openReturn } from "@/features/custody"
@@ -73,7 +72,7 @@ function AssetPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <With item={item} />
           <Tabs value={tab} onValueChange={(t) => navigate({ search: { tab: t === "details" ? undefined : t }, replace: true })} className="gap-4">
-            <div className="no-scrollbar -mx-4 overflow-x-auto px-4 pb-1"><TabsList variant="line" className="pointer-coarse:h-10!">{tabs.map((t) => <TabsTrigger key={t.value} value={t.value} className="px-2.5 first:pl-0">{t.label}<Count n={t.count} /></TabsTrigger>)}</TabsList></div>
+            <TabStrip tabs={tabs} />
 
             <TabsContent value="details">
               <Section title="Details">
@@ -94,7 +93,7 @@ function AssetPage() {
               <Section flush title="Who's had it">
                 {item.checkouts.length ? <Rows>{item.checkouts.map((c) => (
                   <li key={c.id}><Row className="items-start"><PersonAvatar name={c.memberName} />
-                    <RowText title={c.memberId ? <Link to="/people/$id" params={{ id: c.memberId }} className="hover:underline">{c.memberName}</Link> : c.memberName}>{[c.project && `For ${c.project}`, c.returnNote && `“${c.returnNote}”`].filter(Boolean).join(", ") || (c.dueOn ? "On loan" : "Assigned")}</RowText>
+                    <RowText title={c.memberId ? <Link to="/people/$id" params={{ id: c.memberId }} className={wholeRow}>{c.memberName}</Link> : c.memberName}>{[c.project && `For ${c.project}`, c.returnNote && `“${c.returnNote}”`].filter(Boolean).join(", ") || (c.dueOn ? "On loan" : "Assigned")}</RowText>
                     <span className="shrink-0 text-muted-foreground">{day(c.outAt)} – {c.returnedAt ? day(c.returnedAt) : "now"}</span></Row></li>
                 ))}</Rows> : <Quiet>Nobody's had it yet.</Quiet>}
               </Section>
@@ -154,13 +153,13 @@ function With({ item }: { item: EquipmentDetail }) {
   const mine = holder.id === member.id
   const overdue = item.dueOn !== null && item.dueOn < today
   const open = item.checkouts.find((c) => !c.returnedAt)
-  const name = <span className="truncate font-medium">{mine ? "You have this" : holder.name}{open?.project && <span className="font-normal text-muted-foreground"> for {open.project}</span>}</span>
+  const name = <span className="block truncate font-medium max-md:whitespace-normal">{mine ? "You have this" : holder.name}{open?.project && <span className="font-normal text-muted-foreground"> for {open.project}</span>}</span>
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-3 px-(--card-spacing)">
         <PersonAvatar name={holder.name} size="lg" />
         <div className="min-w-40 flex-1">
-          {can("people.view") && !mine ? <Link to="/people/$id" params={{ id: holder.id }} className="flex hover:underline">{name}</Link> : name}
+          {can("people.view") && !mine ? <Link to="/people/$id" params={{ id: holder.id }} className="flex hover:underline max-md:py-1">{name}</Link> : name}
           <p className={cn("text-muted-foreground", overdue && "text-destructive")}>
             {!item.dueOn ? `${mine ? "Yours" : "Theirs"} to keep${open ? `, since ${day(open.outAt)}` : ""}` : overdue ? `Was due ${formatDate(item.dueOn)}, ${plural(daysBetween(item.dueOn, today), "day")} ago` : `Due back ${formatDate(item.dueOn)}${daysBetween(today, item.dueOn) <= 31 ? `, ${relativeDate(item.dueOn, today)}` : ""}`}
           </p>
@@ -193,7 +192,7 @@ function Actions({ item }: { item: EquipmentDetail }) {
     if (await confirm({ title: "Make a new label?", body: "The label that's on it now will stop working. Do this if it was lost, or stuck on the wrong thing.", action: "Make a new label" }) && await run({ method: "POST", path: `/equipment/${item.id}/relabel` }, "New label ready to print")) void navigate({ to: "/labels", search: { ids: item.id } })
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:*:data-[slot=button]:min-w-0 max-sm:*:data-[slot=button]:flex-auto max-sm:*:data-[slot=button]:px-2">
       {item.status === "available" && manage && <Button onClick={() => openAssign([item])}><UserPlusIcon data-icon="inline-start" />Assign</Button>}
       {item.status === "available" && !manage && org.settings.selfCheckout && <Button onClick={() => openAssign([item])}><HandHelpingIcon data-icon="inline-start" />Borrow</Button>}
       {item.status === "out" && manage && <Button variant="outline" onClick={() => openAssign([item])}><ArrowRightLeftIcon data-icon="inline-start" />Move</Button>}

@@ -4,14 +4,14 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
   ArchiveIcon, ArrowRightLeftIcon, CalendarPlusIcon, DownloadIcon, EllipsisIcon, HandHelpingIcon, MapPinIcon, MessageSquareWarningIcon, PackageIcon, PlusIcon, QrCodeIcon, SearchIcon, ShapesIcon, Trash2Icon,
-  Undo2Icon, UploadIcon, UserPlusIcon, XIcon,
+  Undo2Icon, UploadIcon, UserPlusIcon,
 } from "lucide-react"
 import { useDeferredValue, useMemo, useState } from "react"
 import { AssetTag } from "@/components/brand"
 import { type Column, DataTable, useOpen } from "@/components/data-table"
 import { confirm, DialogContent, openDialog } from "@/components/dialogs"
 import { EmptyState } from "@/components/empty-state"
-import { Facet, SearchBox, Views } from "@/components/filters"
+import { SearchBox, Views } from "@/components/filters"
 import { Page } from "@/components/page"
 import { PersonName } from "@/components/person"
 import { Picker } from "@/components/picker"
@@ -134,17 +134,17 @@ function Assets() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {manage ? <Button onClick={openEquipmentForm}><PlusIcon data-icon="inline-start" />Add an asset</Button> : <Button onClick={() => openBooking()}><CalendarPlusIcon data-icon="inline-start" />Book something</Button>}
+        {manage ? <Button onClick={openEquipmentForm}><PlusIcon data-icon="inline-start" />Add<span className="max-sm:sr-only"> an asset</span></Button> : <Button onClick={() => openBooking()}><CalendarPlusIcon data-icon="inline-start" />Book something</Button>}
       </>}>
       <DataTable id="assets" data={rows} columns={columns} noun="asset" sort={{ id: "name" }} reset={JSON.stringify([search, deferred])} onOpen={open} label={(e) => e.name}
-        toolbar={<>
-          <SearchBox value={query} onChange={(q) => { setQuery(q); void set({ q: q || undefined }) }} placeholder="Search assets or people" />
-          <Facet label="Category" values={many(search.category)} onChange={(v) => set({ category: v.join(",") || undefined })} options={categoryOptions(catalog.equipmentCategories)} />
-          <Facet label="Person" values={many(search.holder)} onChange={(v) => set({ holder: v.join(",") || undefined })} options={memberOptions(catalog.members.filter((m) => data.some((e) => e.holderId === m.id)))} />
-          <Facet label="Location" values={many(search.location)} onChange={(v) => set({ location: v.join(",") || undefined })} options={locationOptions(catalog.locations)} />
-          {search.kit && <Facet label="Kit" values={many(search.kit)} onChange={(v) => set({ kit: v.join(",") || undefined })} options={catalog.kits.map((k) => ({ value: k.id, label: k.name }))} />}
-          {narrowed && <Button variant="ghost" onClick={clear}>Clear<XIcon data-icon="inline-end" /></Button>}
-        </>}
+        search={<SearchBox value={query} onChange={(q) => { setQuery(q); void set({ q: q || undefined }) }} placeholder="Search assets or people" />}
+        filters={[
+          { label: "Category", values: many(search.category), onChange: (v) => set({ category: v.join(",") || undefined }), options: categoryOptions(catalog.equipmentCategories) },
+          { label: "Person", values: many(search.holder), onChange: (v) => set({ holder: v.join(",") || undefined }), options: memberOptions(catalog.members.filter((m) => data.some((e) => e.holderId === m.id))) },
+          { label: "Location", values: many(search.location), onChange: (v) => set({ location: v.join(",") || undefined }), options: locationOptions(catalog.locations) },
+          search.kit && { label: "Kit", values: many(search.kit), onChange: (v) => set({ kit: v.join(",") || undefined }), options: catalog.kits.map((k) => ({ value: k.id, label: k.name })) },
+        ]}
+        onClear={narrowed ? clear : undefined}
         actions={(e) => e.status === "out" && (manage || e.holderId === member.id) ? holdingActions(e, e.holderId === member.id ? undefined : people.get(e.holderId ?? "")?.name.split(" ")[0]) : [
           e.status === "available" && manage && { label: "Assign to someone", icon: <UserPlusIcon />, onSelect: () => openAssign([e]) },
           e.status === "available" && !manage && org.settings.selfCheckout && { label: "Borrow it", icon: <HandHelpingIcon />, onSelect: () => openAssign([e]) },
@@ -156,8 +156,8 @@ function Assets() {
         mobile={(e) => { const p = people.get(e.holderId ?? ""); return (
           <Link to="/assets/$id" params={{ id: e.id }} className="flex items-center gap-3">
             <Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} />
-            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><span className="block truncate text-muted-foreground">{p ? `With ${p.name}` : e.assetTag}</span></span>
-            {(e.status !== "out" || e.dueOn) && <AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} />}
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><span className="block truncate text-muted-foreground">{p ? `With ${p.name}${e.dueOn && e.dueOn >= today ? `, back ${formatDate(e.dueOn)}` : ""}` : e.status === "available" && e.condition !== "broken" ? `In stock, ${e.assetTag}` : e.assetTag}</span></span>
+            {((e.dueOn && e.dueOn < today) || !(e.status === "out" || (e.status === "available" && e.condition !== "broken"))) && <AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} />}
           </Link>
         ) }}
         empty={<EmptyState icon={<SearchIcon />} title="Nothing matches" action={narrowed && <Button variant="outline" onClick={clear}>Clear filters</Button>}>{narrowed ? "Try a different search, or clear the filters." : `There's nothing under ${view.label} right now.`}</EmptyState>} />

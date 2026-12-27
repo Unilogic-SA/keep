@@ -93,12 +93,12 @@ export const openPhoto = (f: FileInfo, options: { canEdit?: boolean; isCover?: b
 
 export function Documents({ files, target, canEdit, empty }: { files: FileInfo[]; target: Parameters<typeof uploadFile>[0]; canEdit: boolean; empty: string }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       {files.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
       {files.map((f) => (
         <div key={f.id} className="group flex items-center gap-2.5 rounded-md py-1">
           <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
-          <a href={fileUrl(f.id)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm hover:underline">{f.name}</a>
+          <a href={fileUrl(f.id)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm hover:underline max-md:py-2">{f.name}</a>
           <span className="text-xs tabular-nums text-muted-foreground">{fileSize(f.size)}</span>
           {canEdit && <Button variant="ghost" size="icon-sm" aria-label={`Delete ${f.name}`} onClick={() => remove(f)} className="text-muted-foreground"><Trash2Icon /></Button>}
         </div>
