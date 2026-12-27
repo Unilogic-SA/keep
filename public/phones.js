@@ -1,4 +1,5 @@
 /* Throwaway: shows screens of the app side by side at phone size, does a few taps in each, and measures them. */
+(() => {
 const q = new URLSearchParams(location.search)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const cfg = JSON.parse(q.get("q") || "{}")
@@ -6,10 +7,10 @@ const row = document.getElementById("row"), out = document.getElementById("out")
 const TAP = 'a[href],button,input:not([type=hidden]),textarea,select,[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=radio],[role=combobox],summary,label[for]'
 const shown = (el) => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = el.ownerDocument.defaultView.getComputedStyle(el); return s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0" }
 const label = (el) => (el.getAttribute("aria-label") || el.placeholder || el.textContent || el.id || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40)
-function top(d) { const m = [...d.querySelectorAll('[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-slot=popover-content]')].filter(shown); return m.length ? m.at(-1) : d }
+function front(d) { const m = [...d.querySelectorAll('[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-slot=popover-content]')].filter(shown); return m.length ? m.at(-1) : d }
 function find(d, what) {
   if (/^[#.[]/.test(what)) return [...d.querySelectorAll(what)].filter(shown).at(0)
-  for (const scope of [top(d), d]) {
+  for (const scope of [front(d), d]) {
     const list = [...scope.querySelectorAll(TAP + ",label")].filter(shown), low = what.toLowerCase()
     const hit = list.find((e) => label(e).toLowerCase() === low) || list.find((e) => label(e).toLowerCase().startsWith(low)) || list.find((e) => label(e).toLowerCase().includes(low))
     if (hit) return hit
@@ -31,7 +32,7 @@ async function step(f, s) {
   if (verb === "back") { f.contentWindow.history.back(); await sleep(700) }
 }
 function measure(f) {
-  const d = f.contentDocument, w = f.contentWindow, W = w.innerWidth, H = w.innerHeight, notes = [], scope = top(d), main = d.querySelector("#main")
+  const d = f.contentDocument, w = f.contentWindow, W = w.innerWidth, H = w.innerHeight, notes = [], scope = front(d), main = d.querySelector("#main")
   if (d.scrollingElement.scrollWidth > W + 1) notes.push(`PAGE WIDER: ${d.scrollingElement.scrollWidth}`)
   if (main && main.scrollWidth > main.clientWidth + 1) notes.push(`MAIN WIDER: ${main.scrollWidth}`)
   const scroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const s = w.getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(s.overflowX) && p.id !== "main" && p !== d.body && p !== d.documentElement) return s.overflowX } return "" }
@@ -88,4 +89,5 @@ async function phone(sc, w, h, scale, keep) {
     await Promise.all(Array.from({ length: 5 }, async () => { while (i < jobs.length) { const [s, w] = jobs[i++]; const n = await phone(s, w, w < 350 ? 568 : h, 0.25, false); const t = n.filter((x) => !/^h /.test(x)); if (t.length) out.textContent += `${s.p} ${(s.do || []).join(">")} ${s.s || "demo"} @${w}\n   ${t.join("\n   ")}\n` } }))
   } else await Promise.all(scenes.flatMap((s) => (s.w ? [s.w] : ws).map((w) => phone(s, w, s.h || h, scale, true))))
   document.title = "done"; out.textContent += "\nDONE"
+})()
 })()
