@@ -14,6 +14,9 @@ function securityHeaders(): Plugin {
     apply: "build",
     enforce: "post",
     generateBundle(_, bundle) {
+      // Only on this throwaway branch: a narrow frame counts as a phone, so the rules for fingers apply in it.
+      for (const f of Object.values(bundle)) if (f.type === "asset" && f.fileName.endsWith(".css")) f.source = String(f.source)
+        .replace(/\(pointer:\s*coarse\)/g, "(max-width:1023px)").replace(/\(hover:\s*hover\)/g, "(min-width:1024px)").replace(/env\(safe-area-inset-(top|bottom|left|right)\)/g, "var(--sa-$1,0px)")
       const html = bundle["index.html"]
       if (html?.type !== "asset") throw new Error("index.html missing from the bundle")
       const hashes = [...String(html.source).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
@@ -28,7 +31,7 @@ function securityHeaders(): Plugin {
         "connect-src 'self'",
         "media-src 'self' blob:",
         "worker-src 'self' blob:",
-        "frame-ancestors 'none'",
+        "frame-ancestors 'self'",
         "base-uri 'none'",
         "form-action 'self'",
         "object-src 'none'",
@@ -39,7 +42,8 @@ function securityHeaders(): Plugin {
         source: `/*
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
+  X-Frame-Options: SAMEORIGIN
+  X-Robots-Tag: noindex
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
