@@ -20,8 +20,8 @@ if (opts.kb) {
   Object.assign(vv, { height: innerHeight, width: innerWidth, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1 })
   Object.defineProperty(window, "visualViewport", { value: vv, configurable: true })
   const field = (el: Element | null) => Boolean(el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/checkbox|radio|color|file/.test((el as HTMLInputElement).type))
-  const update = () => setTimeout(() => { const up = field(document.activeElement); vv.height = innerHeight - (up ? opts.kb! : 0); vv.dispatchEvent(new Event("resize")); parent.postMessage({ kb: up, name: window.name }, "*") }, 60)
-  addEventListener("focusin", update); addEventListener("focusout", update)
+  let was = false
+  setInterval(() => { const up = field(document.activeElement); if (up === was) return; was = up; vv.height = innerHeight - (up ? opts.kb! : 0); vv.dispatchEvent(new Event("resize")); parent.postMessage({ kb: up, name: window.name }, "*") }, 60)
 }
 if (opts.cam) {
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => {
