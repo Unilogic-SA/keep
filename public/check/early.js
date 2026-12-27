@@ -25,7 +25,9 @@
     mem.set("keep.first-visit", "1");
   if (opts.safe) {
     document.documentElement.style.setProperty("--sa-bottom", "34px");
-    document.documentElement.style.setProperty("--sa-top", "0px");
+    if (innerWidth > innerHeight)
+      for (const s of ["left", "right"])
+        document.documentElement.style.setProperty("--sa-" + s, "59px");
   }
   var startedAt = performance.now();
   Date.now = () => 179838e7 + performance.now() - startedAt;

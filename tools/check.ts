@@ -10,7 +10,7 @@ Storage.prototype.getItem = function (k: string) { return mem.get(k) ?? null }
 Storage.prototype.setItem = function (k: string, v: string) { mem.set(k, String(v)) }
 Storage.prototype.removeItem = function (k: string) { mem.delete(k) }
 if (opts.first) mem.set("keep.first-visit", "1")
-if (opts.safe) { document.documentElement.style.setProperty("--sa-bottom", "34px"); document.documentElement.style.setProperty("--sa-top", "0px") }
+if (opts.safe) { document.documentElement.style.setProperty("--sa-bottom", "34px"); if (innerWidth > innerHeight) for (const s of ["left","right"]) document.documentElement.style.setProperty("--sa-"+s, "59px") }
 // freeze: "5 min. ago" should read the same in two pictures.
 const startedAt = performance.now()
 Date.now = () => 1798380000000 + performance.now() - startedAt
