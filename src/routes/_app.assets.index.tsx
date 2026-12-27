@@ -156,8 +156,8 @@ function Assets() {
         mobile={(e) => { const p = people.get(e.holderId ?? ""); return (
           <Link to="/assets/$id" params={{ id: e.id }} className="flex items-center gap-3">
             <Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} />
-            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><span className="block truncate text-muted-foreground">{p ? `With ${p.name}` : e.assetTag}</span></span>
-            {(e.status !== "out" || e.dueOn) && <AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} />}
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><span className="block truncate text-muted-foreground">{p ? `With ${p.name}` : e.status === "available" && e.condition !== "broken" ? `In stock, ${e.assetTag}` : e.assetTag}</span></span>
+            {(e.dueOn || !(e.status === "out" || (e.status === "available" && e.condition !== "broken"))) && <AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} />}
           </Link>
         ) }}
         empty={<EmptyState icon={<SearchIcon />} title="Nothing matches" action={narrowed && <Button variant="outline" onClick={clear}>Clear filters</Button>}>{narrowed ? "Try a different search, or clear the filters." : `There's nothing under ${view.label} right now.`}</EmptyState>} />

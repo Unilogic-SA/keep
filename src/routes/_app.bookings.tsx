@@ -155,9 +155,9 @@ function BookingList({ list, onOpen }: { list: BookingInfo[]; onOpen: (id: strin
         const who = member.get(b.memberId ?? "")?.name ?? "Someone who left"
         return (
           <li key={b.id}><Row asChild><button type="button" onClick={() => onOpen(b.id)} className="cursor-pointer text-left hover:bg-muted/50">
-            <PersonAvatar name={who} /><RowText title={b.title}>{who}, {plural(b.equipmentIds.length, "asset")}</RowText>
-            <span className="shrink-0 text-muted-foreground">{formatRange(b.startsOn, b.endsOn)}</span>
-            <span className="flex justify-end max-sm:hidden sm:w-24">{b.status === "out" && b.endsOn < today ? <Overdue /> : <BookingStatusBadge status={b.status} />}</span>
+            <PersonAvatar name={who} /><RowText title={b.title}><span className="md:hidden">{formatRange(b.startsOn, b.endsOn)}, {who}</span><span className="max-md:hidden">{who}, {plural(b.equipmentIds.length, "asset")}</span></RowText>
+            <span className="shrink-0 text-muted-foreground max-md:hidden">{formatRange(b.startsOn, b.endsOn)}</span>
+            <span className={cn("flex justify-end md:w-24", b.status === "booked" && "max-md:hidden")}>{b.status === "out" && b.endsOn < today ? <Overdue /> : <BookingStatusBadge status={b.status} />}</span>
           </button></Row></li>
         )
       })}</Rows>
