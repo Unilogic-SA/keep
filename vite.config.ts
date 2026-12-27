@@ -34,7 +34,7 @@ function securityHeaders(): Plugin {
         "frame-ancestors 'self'",
         "base-uri 'none'",
         "form-action 'self'",
-        "object-src 'none'",
+        "object-src 'self'",
       ].join("; ")
       this.emitFile({
         type: "asset",

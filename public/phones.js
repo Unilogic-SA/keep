@@ -92,13 +92,13 @@ function measure(f) {
 }
 async function phone(sc, w, h, scale, keep) {
   const box = document.createElement("div"); box.className = "p"; box.style.cssText = `width:${w * scale}px;height:${h * scale}px`
-  const f = document.createElement("iframe"); f.width = w; f.height = h; f.style.cssText = `width:${w}px;height:${h}px;transform:scale(${scale});transform-origin:0 0`
+  const f = document.createElement("object"); f.type = "text/html"; f.width = w; f.height = h; f.style.cssText = `width:${w}px;height:${h}px;transform:scale(${scale});transform-origin:0 0`
   f.name = JSON.stringify({ set: sc.s, dark: sc.dark, slow: sc.slow, ls: sc.ls, first: sc.first, kb: sc.kb, safe: sc.safe, cam: sc.cam, off: sc.off, n: Math.random() })
   const k = document.createElement("div"); k.className = "kb"; k.textContent = "keyboard"; k.style.height = `${(sc.kb || 0) * scale - 21}px`
   const wrap = document.createElement("div"); wrap.setAttribute("aria-hidden", "true"); const pre = document.createElement("pre"); pre.style.width = `${w * scale - 8}px`
   addEventListener("message", (e) => { if (e.source === f.contentWindow && e.data) k.style.display = e.data.kb ? "block" : "none" })
   box.append(f, k); wrap.append(box); if (cfg.notes) wrap.append(pre); row.append(wrap)
-  await new Promise((r) => { f.onload = r; f.src = sc.p })
+  await new Promise((r) => { f.onload = r; f.data = sc.p })
   for (let i = 0; i < 60 && !(f.contentDocument.querySelector("#root")?.children.length && !f.contentDocument.querySelector('[aria-label=Loading]')); i++) await sleep(100)
   await sleep(sc.slow ? 150 : 450)
   const errs = []
