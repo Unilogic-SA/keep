@@ -41,7 +41,7 @@ export function Page({ title, heading, parent, tabs, actions, children, classNam
       {(tabs || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-3 max-md:gap-2">
           {tabs}
-          {actions && <div className="flex flex-wrap items-center gap-2 sm:ml-auto">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2 ml-auto">{actions}</div>}
         </div>
       )}
       {children}

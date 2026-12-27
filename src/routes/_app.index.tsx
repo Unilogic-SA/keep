@@ -89,7 +89,7 @@ function ManagerHome({ data }: { data: Dashboard }) {
     <>
       {empty && <Setup data={data} total={equipment.length} />}
       {!empty && (
-        <section aria-label="Quick actions" className="grid grid-cols-2 gap-3 @3xl/page:grid-cols-3">
+        <section aria-label="Quick actions" className="grid grid-cols-2 gap-3 max-sm:auto-rows-fr @3xl/page:grid-cols-3">
           <Action icon={SquareArrowOutUpRightIcon} title="Hand something out" onClick={openHandOut}>{stock.length} in stock, ready to go</Action>
           {can("people.manage") && <Action icon={UserPlusIcon} title="Set up a new starter" onClick={() => openStarter(openAssignTo)}>Add them and give them their kit</Action>}
           <Action icon={PackagePlusIcon} title="Add something new" onClick={openEquipmentForm}>Just bought it? Record it and hand it over</Action>
