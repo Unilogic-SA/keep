@@ -93,7 +93,7 @@ export const openPhoto = (f: FileInfo, options: { canEdit?: boolean; isCover?: b
 
 export function Documents({ files, target, canEdit, empty }: { files: FileInfo[]; target: Parameters<typeof uploadFile>[0]; canEdit: boolean; empty: string }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       {files.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
       {files.map((f) => (
         <div key={f.id} className="group flex items-center gap-2.5 rounded-md py-1">
