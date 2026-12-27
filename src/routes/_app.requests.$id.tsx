@@ -146,7 +146,7 @@ function Note({ id }: { id: string }) {
   const { values: v } = form
   return (
     <form onSubmit={form.submit} className="flex flex-col gap-2 border-t px-(--card-spacing) pt-6">
-      <InputGroup className="has-disabled:bg-transparent has-disabled:opacity-100 dark:has-disabled:bg-input/30">
+      <InputGroup className="has-disabled:bg-transparent has-disabled:opacity-100 max-md:bg-transparent! max-md:opacity-100! dark:has-disabled:bg-input/30">
         <InputGroupTextarea rows={2} aria-label="Note" aria-invalid={form.errors.body ? true : undefined} placeholder="Add a note: what was done, who you spoke to" {...form.text("body")}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }} />
         <InputGroupAddon align="block-end"><BusyButton type="submit" size="sm" className="ml-auto" busy={form.busy} disabled={!v.body.trim()}>Add note</BusyButton></InputGroupAddon>
