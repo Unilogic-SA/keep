@@ -21,7 +21,7 @@ if (opts.kb) {
   Object.defineProperty(window, "visualViewport", { value: vv, configurable: true })
   const field = (el: Element | null) => Boolean(el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/checkbox|radio|color|file/.test((el as HTMLInputElement).type))
   let was = false
-  setInterval(() => { const up = field(document.activeElement); if (up === was) return; was = up; vv.height = innerHeight - (up ? opts.kb! : 0); vv.dispatchEvent(new Event("resize")); parent.postMessage({ kb: up, name: window.name }, "*") }, 60)
+  setInterval(() => { const up = field(document.activeElement) || (was && document.activeElement === document.body); if (up === was) return; was = up; vv.height = innerHeight - (up ? opts.kb! : 0); vv.dispatchEvent(new Event("resize")); parent.postMessage({ kb: up, name: window.name }, "*") }, 60)
 }
 if (opts.cam) {
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => {
