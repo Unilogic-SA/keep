@@ -2,7 +2,34 @@
 (() => {
 const q = new URLSearchParams(location.search)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const cfg = JSON.parse(q.get("q") || "{}")
+// c=set.flag.flag/path~step~step!set/path...   sets: d demo, l long, m member, n new, o signed out. flags: dark, first, kb, safe, cam, off, tl (timeline), w320, h568, slow800
+const NAMES = { d: "demo", l: "long", m: "member", n: "new", o: "out" }
+const LISTS = {
+  A: ["", "people", "people/{person}", "people/{person}?tab=history", "people/{person}/handover", "assets", "assets/{asset}", "assets/{out}", "assets/{loan}?tab=people", "bookings", "bookings?id={booking}", "kits", "labels?ids={asset}", "scan", "repairs", "requests", "requests/{req}", "subscriptions", "subscriptions?id={sub}", "reports", "activity", "settings", "settings/profile", "settings/security", "settings/appearance", "settings/workspaces", "settings/company", "settings/branding", "settings/assets", "settings/categories", "settings/locations", "settings/subscriptions", "s/{code}", "s/{ocode}", "s/{blank}"],
+  O: ["login", "signup", "forgot", "reset?token=RESET", "invite/INVITE", "s/{pub}", "r/TRACK", "s/KEEP2026", "s/ABCDEFGHJ"],
+  M: ["", "assets", "assets/{loan}", "bookings", "requests", "scan", "settings", "s/{lcode}", "s/{code}", "welcome"],
+}
+const cfg = { w: q.get("w")?.split(",").map(Number), h: +q.get("h") || undefined, z: +q.get("z") || undefined, audit: q.has("audit"), notes: q.has("notes"), cut: q.has("cut") }
+const cache = {}
+async function ids(set) {
+  return (cache[set] ??= fetch(`/check/${set === "out" ? "demo" : set}.json`).then((r) => r.json()).then((d) => {
+    const eq = d["/equipment"] || [], pick = (f) => (eq.find(f) || eq[0] || {}), last = (k) => k.split("/").pop()
+    const asset = pick((e) => e.status === "available" && e.photoFileId), o = pick((e) => e.status === "out" && !e.dueOn), loan = pick((e) => e.dueOn)
+    const people = Object.entries(d).filter(([k]) => k.startsWith("/people/")).sort((a, b) => (b[1].holding || 0) - (a[1].holding || 0)), reqs = Object.keys(d).filter((k) => k.startsWith("/requests/"))
+    return { asset: asset.id, code: asset.code, out: o.id, ocode: o.code, loan: loan.id, lcode: loan.code, repair: pick((e) => e.status === "repair").id, person: people[0] && last(people[0][0]), nobody: people.length && last(people.at(-1)[0]),
+      req: reqs.length && last(reqs.at(-1)), req0: reqs.length && last(reqs[0]), booking: d["/bookings"]?.[0]?.id, sub: d["/subscriptions"]?.subscriptions?.[0]?.id, blank: d["/tags/blank"]?.[0]?.code, pub: last(Object.keys(d).find((k) => k.startsWith("/public/tag/")) || "") }
+  }))
+}
+async function parse(text) {
+  const all = []
+  for (const one of text.split("!")) {
+    const at = one.indexOf("/"), [s, ...flags] = one.slice(0, at).split("."), [path, ...steps] = one.slice(at).split("~"), sc = { s: NAMES[s], do: steps }
+    for (const f of flags) { const m = f.match(/^([a-z]+)(\d*)$/); if (m[1] === "tl") sc.ls = { bookings: "timeline" }; else sc[m[1]] = m[1] === "kb" ? +(m[2] || 336) : m[2] ? +m[2] : true }
+    const set = await ids(sc.s)
+    for (const p of path.startsWith("/@") ? LISTS[path.slice(2)] : [path.slice(1)]) all.push({ ...sc, p: "/" + p.replace(/\{(\w+)\}/g, (_, k) => set[k] || "x") })
+  }
+  return all
+}
 const row = document.getElementById("row"), out = document.getElementById("out")
 const TAP = 'a[href],button,input:not([type=hidden]),textarea,select,[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=radio],[role=combobox],summary,label[for]'
 const shown = (el) => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = el.ownerDocument.defaultView.getComputedStyle(el); return s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0" }
@@ -82,7 +109,7 @@ async function phone(sc, w, h, scale, keep) {
   return notes
 }
 ;(async () => {
-  const ws = cfg.w || [375], h = cfg.h || 812, scale = cfg.z || 1, scenes = cfg.scenes || []
+  const ws = cfg.w || [375], h = cfg.h || 812, scale = cfg.z || 1, scenes = await parse(q.get("c") || "d/")
   if (cfg.audit) {
     // Every scene at every width, a few at a time; only what's wrong is written down.
     const jobs = scenes.flatMap((s) => ws.map((w) => [s, w])); let i = 0
