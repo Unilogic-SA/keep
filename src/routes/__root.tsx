@@ -14,7 +14,7 @@ function Root() {
     <TooltipProvider delayDuration={300}>
       <Outlet />
       <DialogHost />
-      <Toaster position={phone ? "top-center" : "bottom-right"} mobileOffset={{ top: 64 }} />
+      <Toaster position={phone ? "top-center" : "bottom-right"} mobileOffset={{ top: "calc(4rem + env(safe-area-inset-top))" }} />
     </TooltipProvider>
   )
 }

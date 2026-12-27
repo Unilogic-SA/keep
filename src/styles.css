@@ -6,6 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 /* While an iPhone's keyboard covers half the screen. See `lib/keyboard.ts`. */
 @custom-variant keys (&:is([data-keys] *));
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 480px) and (pointer: coarse));
 
 @theme inline {
     --font-heading: var(--font-sans);
