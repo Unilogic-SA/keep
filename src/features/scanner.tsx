@@ -104,7 +104,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
 
   return (
     <div className="grid gap-3">
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#101216] text-white">
+      <div className="relative mx-auto aspect-square w-full overflow-hidden short:w-[max(11rem,calc(100dvh-11rem))] rounded-2xl bg-[#101216] text-white">
         <video ref={video} playsInline muted className={cn("size-full object-cover", problem && "hidden")} />
         {problem ? (
           <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 px-8 text-center"><CameraOffIcon className="size-7 stroke-[1.5] opacity-70" /><p role="alert" className="max-w-xs text-sm text-white/85">{problem}</p><Button variant="outline" size="sm" className="border-white/25 bg-white/10 text-white hover:bg-white/20 dark:bg-white/10" onClick={() => setAttempt(attempt + 1)}>Try again</Button></div>

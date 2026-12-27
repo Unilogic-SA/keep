@@ -53,7 +53,7 @@ export function AuthLayout({ title, intro, children, footer, workspace = "", bra
   useEffect(() => { applyBrand(name ? { name, accent: accent ?? "", logo } : null) }, [name, accent, logo])
   return (
     <div className="grid min-h-dvh bg-background lg:grid-cols-2">
-      <main className="flex min-w-0 flex-col p-6 md:p-10">
+      <main className="flex min-w-0 flex-col p-6 pl-[max(1.5rem,env(safe-area-inset-left))] md:p-10 md:pl-[max(2.5rem,env(safe-area-inset-left))]">
         {brand ? <span className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight">{logo && <img src={logo} alt="" className="h-8 max-w-28 rounded-md object-contain" />}{name}</span> : <Wordmark />}
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-7 py-10">
           <div className="flex flex-col gap-2"><h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>{intro && <p className="text-sm text-balance text-muted-foreground">{intro}</p>}</div>

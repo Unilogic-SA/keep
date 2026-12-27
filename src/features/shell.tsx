@@ -18,7 +18,7 @@ import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton,
   SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useIsMobile, useIsSideways } from "@/hooks/use-mobile"
 import { api } from "@/lib/api"
 import { applyBrand, orgBrand } from "@/lib/brand"
 import { useSession } from "@/lib/queries"
@@ -190,7 +190,7 @@ function AppSidebar() {
     return items.length > 1 ? [{ ...s, items }] : items
   })
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <Sidebar variant="inset" collapsible="icon" className="left-[env(safe-area-inset-left)]!">
       <SidebarHeader><WorkspaceMenu /></SidebarHeader>
       <SidebarContent className="gap-0" role="navigation" aria-label="Main">
         <SidebarGroup><SidebarGroupContent><SidebarMenu>{sections.map((s) => <NavEntry key={s.label} item={s} />)}</SidebarMenu></SidebarGroupContent></SidebarGroup>
@@ -315,6 +315,9 @@ export function Shell() {
   const navigate = useNavigate()
   const router = useRouter()
   const [open, setOpen] = useState(() => store.get("sidebar", true))
+  // A phone held sideways gets the desktop layout, but starts with the narrow sidebar: there's little enough room.
+  const sideways = useIsSideways()
+  const [wide, setWide] = useState(false)
   const [onScan] = useState(() => (code: string) => {
     const act = () => void navigate({ to: "/s/$code", params: { code } })
     if (router.state.status !== "pending") return act()
@@ -326,7 +329,7 @@ export function Shell() {
   useEffect(() => { store.set("accent", org.settings.accent) }, [org.settings.accent])
 
   return (
-    <SidebarProvider open={open} onOpenChange={(o) => { setOpen(o); store.set("sidebar", o) }} className="h-dvh min-h-0 max-md:flex-col">
+    <SidebarProvider open={sideways ? wide : open} onOpenChange={(o) => { if (sideways) return setWide(o); setOpen(o); store.set("sidebar", o) }} className="h-dvh min-h-0 max-md:flex-col md:pr-[env(safe-area-inset-right)] md:pl-[env(safe-area-inset-left)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
       {!isMobile && <AppSidebar />}
       <SidebarInset id="main" tabIndex={-1} className="min-h-0 min-w-0 scrollbar-thin overflow-y-auto overscroll-contain outline-none md:peer-data-[variant=inset]:shadow-none md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border">
