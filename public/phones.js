@@ -68,7 +68,7 @@ async function phone(sc, w, h, scale, keep) {
   const f = document.createElement("iframe"); f.width = w; f.height = h; f.style.cssText = `width:${w}px;height:${h}px;transform:scale(${scale});transform-origin:0 0`
   f.name = JSON.stringify({ set: sc.s, dark: sc.dark, slow: sc.slow, ls: sc.ls, first: sc.first, kb: sc.kb, safe: sc.safe, cam: sc.cam, off: sc.off, n: Math.random() })
   const k = document.createElement("div"); k.className = "kb"; k.textContent = "keyboard"; k.style.height = `${(sc.kb || 0) * scale - 21}px`
-  const wrap = document.createElement("div"), pre = document.createElement("pre"); pre.style.width = `${w * scale - 8}px`
+  const wrap = document.createElement("div"); wrap.setAttribute("aria-hidden", "true"); const pre = document.createElement("pre"); pre.style.width = `${w * scale - 8}px`
   addEventListener("message", (e) => { if (e.source === f.contentWindow && e.data) k.style.display = e.data.kb ? "block" : "none" })
   box.append(f, k); wrap.append(box); if (cfg.notes) wrap.append(pre); row.append(wrap)
   await new Promise((r) => { f.onload = r; f.src = sc.p })
@@ -88,6 +88,6 @@ async function phone(sc, w, h, scale, keep) {
     const jobs = scenes.flatMap((s) => ws.map((w) => [s, w])); let i = 0
     await Promise.all(Array.from({ length: 5 }, async () => { while (i < jobs.length) { const [s, w] = jobs[i++]; const n = await phone(s, w, w < 350 ? 568 : h, 0.25, false); const t = n.filter((x) => !/^h /.test(x)); if (t.length) out.textContent += `${s.p} ${(s.do || []).join(">")} ${s.s || "demo"} @${w}\n   ${t.join("\n   ")}\n` } }))
   } else await Promise.all(scenes.flatMap((s) => (s.w ? [s.w] : ws).map((w) => phone(s, w, s.h || h, scale, true))))
-  document.title = "done"; out.textContent += "\nDONE"
+  document.title = "done"; out.textContent += "\nZZREADY"
 })()
 })()

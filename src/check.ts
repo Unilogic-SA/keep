@@ -29,6 +29,7 @@ if (opts.cam) {
     return c.captureStream(10)
   } } })
 }
+if (innerWidth < 1024) { const st = document.createElement("style"); st.textContent = "*{scrollbar-width:none!important}"; document.head.append(st) }
 const real = window.fetch.bind(window)
 let data: Promise<Record<string, unknown>> | undefined
 const file = (n: string) => real(`/check/${n}.json`).then((r) => r.json() as Promise<Record<string, unknown>>)
