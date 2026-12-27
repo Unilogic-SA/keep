@@ -11,6 +11,9 @@ Storage.prototype.setItem = function (k: string, v: string) { mem.set(k, String(
 Storage.prototype.removeItem = function (k: string) { mem.delete(k) }
 if (opts.first) mem.set("keep.first-visit", "1")
 if (opts.safe) { document.documentElement.style.setProperty("--sa-bottom", "34px"); document.documentElement.style.setProperty("--sa-top", "0px") }
+// freeze: "5 min. ago" should read the same in two pictures.
+const startedAt = performance.now()
+Date.now = () => 1798380000000 + performance.now() - startedAt
 // The browser this runs in has a mouse, so say it doesn't.
 const realMedia = window.matchMedia.bind(window)
 window.matchMedia = (q: string) => realMedia(q.replace("(pointer: coarse)", "(max-width: 1023px)"))

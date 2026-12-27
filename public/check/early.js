@@ -27,6 +27,8 @@
     document.documentElement.style.setProperty("--sa-bottom", "34px");
     document.documentElement.style.setProperty("--sa-top", "0px");
   }
+  var startedAt = performance.now();
+  Date.now = () => 179838e7 + performance.now() - startedAt;
   var realMedia = window.matchMedia.bind(window);
   window.matchMedia = (q) => realMedia(q.replace("(pointer: coarse)", "(max-width: 1023px)"));
   if (opts.kb) {

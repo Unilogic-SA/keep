@@ -109,7 +109,7 @@ async function phone(sc, w, h, scale, keep) {
   return notes
 }
 ;(async () => {
-  const ws = cfg.w || [375], h = cfg.h || 812, scale = cfg.z || 1, scenes = await parse(q.get("c") || "d/")
+  const ws = cfg.w || [375], h = cfg.h || 812, scale = cfg.z || 1, scenes = (await parse(q.get("c") || "d/")).slice(+q.get("from") || 0, (+q.get("from") || 0) + (+q.get("n") || 999))
   if (cfg.audit) {
     // Every scene at every width, a few at a time; only what's wrong is written down.
     const jobs = scenes.flatMap((s) => ws.map((w) => [s, w])); let i = 0
