@@ -50,7 +50,7 @@ function Repairs() {
 
   if (!data.length) return <Page title="Repairs"><EmptyState className="py-24" icon={<WrenchIcon />} title="Nothing's been repaired yet" action={<Button onClick={() => openRepair()}><PlusIcon data-icon="inline-start" />Log a repair or service</Button>}>Keep track of what's away being fixed, who has it, what it cost and when the next service is due.</EmptyState></Page>
   return (
-    <Page title="Repairs" tabs={<Views value={view} onChange={setView} options={VIEWS.map((v) => ({ ...v, count: data.filter((m) => m.status === v.value).length }))} />} actions={<Button onClick={() => openRepair()}><PlusIcon data-icon="inline-start" />Log a repair<span className="max-sm:sr-only"> or service</span></Button>}>
+    <Page title="Repairs" tabs={<Views value={view} onChange={setView} options={VIEWS.map((v) => ({ ...v, count: data.filter((m) => m.status === v.value).length }))} />} actions={<Button onClick={() => openRepair()}><PlusIcon data-icon="inline-start" />Log a repair or service</Button>}>
       <DataTable key={view} id="repairs" data={rows} columns={columns} noun="repair" sort={{ id: "when", desc: view === "done" }} reset={view} label={(m) => m.title} onOpen={(m) => openRepair({ job: m })}
         actions={(m) => [
           m.status === "in_progress" && { label: "Finish", icon: <CheckIcon />, onSelect: () => openRepair({ job: m, finish: true }) },

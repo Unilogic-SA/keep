@@ -9,15 +9,10 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGr
 import { Switch } from "@/components/ui/switch"
 import { Textarea as UiTextarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { hasKeys } from "@/lib/keyboard"
 
 export { FieldGroup, FieldSeparator, FieldSet } from "@/components/ui/field"
 
-/** Two columns, where on a phone everything takes both unless it's short enough to share the line. */
-export const formGrid = "grid grid-cols-2 max-sm:*:col-span-2"
-export const half = "max-sm:col-span-1!"
-
-const FieldContext = createContext<{ id: string; label: ReactNode; describedBy?: string; invalid: boolean } | null>(null)
+const FieldContext = createContext<{ id: string; describedBy?: string; invalid: boolean } | null>(null)
 
 /** Wires a label, hint and error to whichever control is inside it. */
 export function Field({ label, hint, error, optional, className, children, action }: {
@@ -30,7 +25,7 @@ export function Field({ label, hint, error, optional, className, children, actio
         <ui.FieldLabel htmlFor={id}>{label}{optional && <span className="-ml-1 font-normal text-muted-foreground">(optional)</span>}</ui.FieldLabel>
         {action}
       </div>
-      <FieldContext value={{ id, label, describedBy: error || hint ? `${id}-note` : undefined, invalid: Boolean(error) }}>{children}</FieldContext>
+      <FieldContext value={{ id, describedBy: error || hint ? `${id}-note` : undefined, invalid: Boolean(error) }}>{children}</FieldContext>
       {error ? <ui.FieldError id={`${id}-note`}>{error}</ui.FieldError> : hint && <ui.FieldDescription id={`${id}-note`}>{hint}</ui.FieldDescription>}
     </ui.Field>
   )
@@ -40,8 +35,6 @@ export function useFieldProps() {
   const field = useContext(FieldContext)
   return field ? { id: field.id, "aria-describedby": field.describedBy, "aria-invalid": field.invalid || undefined } : {}
 }
-
-export const useFieldLabel = () => useContext(FieldContext)?.label
 
 export const Input = (props: ComponentProps<"input">) => <UiInput {...useFieldProps()} {...props} />
 export const Textarea = ({ rows = 3, className, ...props }: ComponentProps<"textarea">) => <UiTextarea {...useFieldProps()} rows={rows} className={cn("max-h-72", className)} {...props} />
@@ -83,7 +76,7 @@ export function MoneyInput({ value, onChange, currency, ...props }: Omit<Compone
 export function NumberInput({ value, onChange, suffix, className, ...props }: Omit<ComponentProps<"input">, "value" | "onChange"> & { value: number | null | undefined; onChange: (n: number | null) => void; suffix?: string }) {
   return (
     <InputGroup className={className}>
-      <InputGroupInput {...useFieldProps()} inputMode="numeric" onFocus={hasKeys ? undefined : (e) => e.target.select()} {...props} value={value ?? ""} onChange={(e) => { const n = e.target.value.replace(/\D/g, ""); onChange(n ? Number(n) : null) }} />
+      <InputGroupInput {...useFieldProps()} inputMode="numeric" {...props} value={value ?? ""} onChange={(e) => { const n = e.target.value.replace(/\D/g, ""); onChange(n ? Number(n) : null) }} />
       {suffix && <InputGroupAddon align="inline-end"><InputGroupText>{suffix}</InputGroupText></InputGroupAddon>}
     </InputGroup>
   )

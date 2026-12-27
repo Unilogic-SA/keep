@@ -5,7 +5,7 @@ import { InboxIcon, PlusIcon, QrCodeIcon } from "lucide-react"
 import { useMemo } from "react"
 import { type Column, DataTable, useOpen } from "@/components/data-table"
 import { EmptyState } from "@/components/empty-state"
-import { SearchBox, Views } from "@/components/filters"
+import { Facet, SearchBox, Views } from "@/components/filters"
 import { Page } from "@/components/page"
 import { PersonName } from "@/components/person"
 import { Tip } from "@/components/tip"
@@ -77,8 +77,10 @@ function Requests() {
     <Page title="Requests" actions={<Button onClick={() => openRequest()}><PlusIcon data-icon="inline-start" />{manage ? "Log a request" : "New request"}</Button>}
       tabs={<Views value={view.value} onChange={(v) => set({ view: v === "active" ? undefined : v })} options={views.map((v) => ({ ...v, count: filtered.filter(v.test).length }))} />}>
       <DataTable id="requests" data={rows} columns={columns} noun="request" reset={JSON.stringify(search)} onOpen={open} label={(r) => r.title}
-        search={<SearchBox value={search.q ?? ""} onChange={(q) => set({ q: q || undefined })} placeholder="Search requests" />}
-        filters={[{ label: "Type", values: search.type?.split(",") ?? [], onChange: (t) => set({ type: t.join(",") || undefined }), options: enumOptions(REQUEST_TYPE) }]}
+        toolbar={<>
+          <SearchBox value={search.q ?? ""} onChange={(q) => set({ q: q || undefined })} placeholder="Search requests" />
+          <Facet label="Type" values={search.type?.split(",") ?? []} onChange={(t) => set({ type: t.join(",") || undefined })} options={enumOptions(REQUEST_TYPE)} />
+        </>}
         mobile={(r) => (
           <Link to="/requests/$id" params={{ id: r.id }} className="flex items-center gap-3"><PriorityIcon priority={r.priority} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.title}</span>{about(r)}</span><RequestStatusBadge status={r.status} /></Link>
         )}

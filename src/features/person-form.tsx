@@ -7,12 +7,11 @@ import { toast } from "sonner"
 import { BusyButton } from "@/components/busy-button"
 import { DatePicker } from "@/components/date-picker"
 import { DialogContent, openDialog } from "@/components/dialogs"
-import { CheckRow, Field, FormError, Input, formGrid, half } from "@/components/form"
+import { CheckRow, Field, FormError, Input } from "@/components/form"
 import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
 import { messageOf } from "@/lib/api"
 import { useForm } from "@/lib/form"
-import { hasKeys } from "@/lib/keyboard"
 import { act, useSession } from "@/lib/queries"
 
 /** A link worth passing on by hand, for when Keep can't send email or the email went missing. */
@@ -66,13 +65,13 @@ function PersonDialog({ person, close, onAdded }: { person?: PersonRow; close: (
   return (
     <DialogContent title={person ? `Edit ${person.name}` : onAdded ? "New starter" : "Add a person"} description={onAdded ? "First their details, then what they're getting." : undefined} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
       footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="person-form" busy={form.busy}>{person ? "Save changes" : onAdded ? "Add and choose their kit" : v.email && invite ? "Add and invite" : "Add person"}</BusyButton></>}>
-      <form id="person-form" onSubmit={form.submit} noValidate className={`${formGrid} gap-5`}>
-        <Field label="Name" error={e.name} className="sm:col-span-2"><Input autoFocus={hasKeys} autoCapitalize="words" autoCorrect="off" autoComplete="off" {...text("name")} /></Field>
-        <Field className={half} label="Job title" optional error={e.title}><Input placeholder="Senior designer" {...text("title")} /></Field>
-        <Field className={half} label="Team" optional error={e.team}><Input placeholder="Creative" {...text("team")} /></Field>
+      <form id="person-form" onSubmit={form.submit} noValidate className="grid gap-5 sm:grid-cols-2">
+        <Field label="Name" error={e.name} className="sm:col-span-2"><Input autoFocus {...text("name")} /></Field>
+        <Field label="Job title" optional error={e.title}><Input placeholder="Senior designer" {...text("title")} /></Field>
+        <Field label="Team" optional error={e.team}><Input placeholder="Creative" {...text("team")} /></Field>
         <Field label="Email" optional={!locked} error={e.email} className="sm:col-span-2" hint={locked ? "They sign in with this, so it can't be changed here." : "Only needed if they'll sign in."}><Input type="email" disabled={locked} {...text("email")} /></Field>
-        <Field className={half} label="Phone" optional error={e.phone}><Input type="tel" {...text("phone")} /></Field>
-        <Field className={half} label="Started on" optional error={e.startedOn}><DatePicker longRange today={today} value={v.startedOn} onChange={(startedOn) => set({ startedOn })} /></Field>
+        <Field label="Phone" optional error={e.phone}><Input type="tel" {...text("phone")} /></Field>
+        <Field label="Started on" optional error={e.startedOn}><DatePicker longRange today={today} value={v.startedOn} onChange={(startedOn) => set({ startedOn })} /></Field>
         {!person && v.email && <CheckRow className="sm:col-span-2" label="Let them sign in to Keep" hint="For leadership and whoever looks after the assets." checked={invite} onChange={setInvite} />}
         {/* A role only means something once somebody can sign in. */}
         {(invite || (person && (person.access !== "none" || person.role !== "member"))) && (

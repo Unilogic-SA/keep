@@ -1,9 +1,8 @@
 import { parseScan, ROLE_META } from "@shared/domain"
 import { Link, type LinkProps, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router"
 import { cn } from "cn"
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon, HouseIcon, LogOutIcon, MenuIcon, PackageIcon, PaletteIcon, PlusIcon, ScanLineIcon, SearchIcon, UserIcon, UsersRoundIcon, CalendarRangeIcon } from "lucide-react"
-import { type MouseEvent, useEffect, useLayoutEffect, useState } from "react"
-import { calm } from "@/components/delight"
+import { CheckIcon, ChevronRightIcon, ChevronsUpDownIcon, HouseIcon, InboxIcon, LogOutIcon, PackageIcon, PaletteIcon, PlusIcon, ScanLineIcon, SearchIcon, UserIcon, UsersRoundIcon, CalendarRangeIcon } from "lucide-react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import { closeAllDialogs } from "@/components/dialogs"
 import { usePlace } from "@/components/page"
 import { PersonAvatar } from "@/components/person"
@@ -18,12 +17,10 @@ import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton,
   SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { api } from "@/lib/api"
 import { applyBrand, orgBrand } from "@/lib/brand"
 import { useSession } from "@/lib/queries"
 import { isEditable, store } from "@/lib/utils"
-import { openMenu } from "./menu"
 import { NAV, type NavItem, type NavSection, SETTINGS } from "./nav"
 import { Notifications } from "./notifications"
 import { openPalette, Palette } from "./palette"
@@ -43,6 +40,7 @@ export const switchTo = (id: string) => api("POST", `/me/switch/${id}`).then(() 
 
 function WorkspaceMenu() {
   const { me, org, member } = useSession()
+  const { isMobile } = useSidebar()
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -54,7 +52,7 @@ function WorkspaceMenu() {
               <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="right" sideOffset={8} className="w-60">
+          <DropdownMenuContent align="start" side={isMobile ? "bottom" : "right"} sideOffset={isMobile ? 4 : 8} className="w-60">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
               {me.workspaces.map((w) => (
@@ -74,6 +72,7 @@ function WorkspaceMenu() {
 
 function PersonMenu() {
   const { me } = useSession()
+  const { isMobile } = useSidebar()
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -85,7 +84,7 @@ function PersonMenu() {
               <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side="right" sideOffset={8} className="w-56">
+          <DropdownMenuContent align="end" side={isMobile ? "top" : "right"} sideOffset={isMobile ? 4 : 8} className="w-56">
             <DropdownMenuGroup>
               <DropdownMenuItem asChild><Link to="/settings/profile"><UserIcon />Your profile</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/settings/appearance"><PaletteIcon />Appearance</Link></DropdownMenuItem>
@@ -120,7 +119,7 @@ function RequestCount() {
 }
 
 function NavEntry({ item }: { item: NavSection }) {
-  const { state } = useSidebar()
+  const { state, isMobile } = useSidebar()
   const { me } = useSession()
   const active = useActive()
   const children = item.items
@@ -139,7 +138,7 @@ function NavEntry({ item }: { item: NavSection }) {
     )
   }
   // With the sidebar folded to icons there's no room underneath, so the pages open beside it.
-  if (state === "collapsed") {
+  if (state === "collapsed" && !isMobile) {
     return (
       <SidebarMenuItem>
         <DropdownMenu>
@@ -202,45 +201,25 @@ function AppSidebar() {
   )
 }
 
-/** Which page each step back leads to, so the arrow on a phone can go back to the list just as it was left. */
-const trail = new Map<number, string>()
-
 function SiteHeader() {
   const { me } = useSession()
   const { title, parent, heads } = usePlace()
-  const isMobile = useIsMobile()
-  const router = useRouter()
   const Title = heads ? "h1" : "span"
-  const back = (e: MouseEvent, to: string) => {
-    if (trail.get((router.state.location.state.__TSR_index ?? 0) - 1) !== to || e.metaKey || e.ctrlKey) return
-    e.preventDefault()
-    router.history.back()
-  }
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 max-md:gap-0.5 max-md:px-2 md:rounded-t-xl lg:px-5">
-      {isMobile ? (
-        <>
-          {parent && <Button asChild variant="ghost" size={heads ? "icon" : "default"} className={cn(!heads && "gap-1 pr-3 pl-1.5!")}><Link to={parent.to} onClick={(e) => back(e, parent.to)} aria-label={`Back to ${parent.label}`}><ChevronLeftIcon className="size-5.5" />{!heads && parent.label}</Link></Button>}
-          <Title className={cn("min-w-0 flex-1 truncate text-[17px] font-semibold tracking-tight", !parent && "pl-2", parent && !heads && "sr-only")}>{title}</Title>
-          {parent && !heads && <span className="flex-1" />}
-        </>
-      ) : (
-        <>
-          <Tip label="Toggle sidebar" keys={isMac ? "⌘B" : "Ctrl B"} side="bottom"><SidebarTrigger className="-ml-1" /></Tip>
-          <Separator orientation="vertical" className="mr-1 h-4 data-vertical:self-center" />
-          <Breadcrumb className="min-w-0 flex-1">
-            <BreadcrumbList className="flex-nowrap text-[15px]">
-              {parent && (
-                <>
-                  <BreadcrumbItem className="shrink-0"><BreadcrumbLink asChild><Link to={parent.to}>{parent.label}</Link></BreadcrumbLink></BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                </>
-              )}
-              <BreadcrumbItem className="min-w-0"><BreadcrumbPage role={undefined} className="min-w-0 font-medium"><Title className="block truncate">{title}</Title></BreadcrumbPage></BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </>
-      )}
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 md:rounded-t-xl lg:px-5">
+      <Tip label="Toggle sidebar" keys={isMac ? "⌘B" : "Ctrl B"} side="bottom"><SidebarTrigger className="-ml-1" /></Tip>
+      <Separator orientation="vertical" className="mr-1 h-4 data-vertical:self-center" />
+      <Breadcrumb className="min-w-0 flex-1">
+        <BreadcrumbList className="flex-nowrap text-[15px]">
+          {parent && (
+            <>
+              <BreadcrumbItem className="shrink-0"><BreadcrumbLink asChild><Link to={parent.to}>{parent.label}</Link></BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator />
+            </>
+          )}
+          <BreadcrumbItem className="min-w-0"><BreadcrumbPage role={undefined} className="min-w-0 font-medium"><Title className="truncate">{title}</Title></BreadcrumbPage></BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
       <Button variant="outline" onClick={openPalette} className="w-52 justify-start pr-1.5 font-normal text-muted-foreground max-lg:hidden">
         <SearchIcon data-icon="inline-start" />Search<KbdGroup className="ml-auto"><Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd><Kbd>K</Kbd></KbdGroup>
       </Button>
@@ -280,38 +259,31 @@ function useKeyboard(onScan: (code: string) => void) {
   }, [onScan])
 }
 
-const tab = "relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground active:text-foreground data-[status=active]:text-foreground [&_svg]:size-5.5"
+const tab = "relative flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground data-[status=active]:text-foreground [&_svg]:size-5"
 
 function TabBar() {
   const { me, can } = useSession()
-  const second = can("people.view") ? "/people" : "/bookings"
-  const inBar = ["/", second, "/assets"]
-  const path = useRouterState({ select: (s) => s.location.pathname })
-  const elsewhere = path !== "/" && path !== "/scan" && !inBar.slice(1).some((to) => path === to || path.startsWith(`${to}/`))
-  // Tapping the page you're on goes to the top of it, the way every other app does.
-  const top = (e: MouseEvent<HTMLElement>) => { if ((e.target as HTMLElement).closest("a")?.pathname === path) document.getElementById("main")?.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }) }
   return (
-    <nav aria-label="Main" onClick={top} className="flex h-[calc(3.75rem+env(safe-area-inset-bottom))] shrink-0 border-t bg-sidebar pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden">
+    <nav aria-label="Quick links" className="flex h-[calc(3.75rem+env(safe-area-inset-bottom))] shrink-0 border-t bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden">
       <Link to="/" activeOptions={{ exact: true }} className={tab}><HouseIcon />Home</Link>
-      {second === "/people" ? <Link to="/people" className={tab}><UsersRoundIcon />People</Link> : <Link to="/bookings" className={tab}><CalendarRangeIcon />Bookings</Link>}
-      <Link to="/scan" className="flex flex-1 items-center justify-center" aria-label="Scan a label"><span className="grid size-12 place-content-center rounded-2xl bg-primary text-primary-foreground transition-transform active:scale-95"><ScanLineIcon className="size-5.5" /></span></Link>
+      {can("people.view") ? <Link to="/people" className={tab}><UsersRoundIcon />People</Link> : <Link to="/bookings" className={tab}><CalendarRangeIcon />Bookings</Link>}
+      <Link to="/scan" className="flex flex-1 items-center justify-center" aria-label="Scan a label"><span className="grid size-12 place-content-center rounded-2xl bg-primary text-primary-foreground"><ScanLineIcon className="size-5.5" /></span></Link>
       <Link to="/assets" className={tab}><PackageIcon />Assets</Link>
-      <button type="button" onClick={() => openMenu(inBar)} aria-haspopup="dialog" data-status={elsewhere ? "active" : undefined} className={tab}><MenuIcon />Menu{me.openRequests > 0 && <span className="absolute top-2 left-1/2 ml-2 size-2.5 rounded-full border-2 border-sidebar bg-primary" role="img" aria-label={`${me.openRequests} open requests`} />}</button>
+      <Link to="/requests" className={tab}><InboxIcon />Requests{me.openRequests > 0 && <span className="absolute top-2.5 left-1/2 ml-2 size-2.5 rounded-full border-2 border-sidebar bg-primary" role="img" aria-label={`${me.openRequests} open`} />}</Link>
     </nav>
   )
 }
 
-/** Going somewhere else puts away whatever was open on top. */
+/** Following a link in the menu on a phone should also put the menu away. */
 function CloseOnNavigate() {
-  const { path, index } = useRouterState({ select: (s) => ({ path: s.location.pathname, index: s.location.state.__TSR_index ?? 0 }), structuralSharing: true })
-  useEffect(() => { trail.set(index, path) }, [index, path])
-  useEffect(() => { closeAllDialogs() }, [path])
+  const { setOpenMobile } = useSidebar()
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  useEffect(() => { closeAllDialogs(); setOpenMobile(false) }, [path, setOpenMobile])
   return null
 }
 
 export function Shell() {
   const { org } = useSession()
-  const isMobile = useIsMobile()
   const navigate = useNavigate()
   const router = useRouter()
   const [open, setOpen] = useState(() => store.get("sidebar", true))
@@ -328,7 +300,7 @@ export function Shell() {
   return (
     <SidebarProvider open={open} onOpenChange={(o) => { setOpen(o); store.set("sidebar", o) }} className="h-dvh min-h-0 max-md:flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
-      {!isMobile && <AppSidebar />}
+      <AppSidebar />
       <SidebarInset id="main" tabIndex={-1} className="min-h-0 min-w-0 scrollbar-thin overflow-y-auto overscroll-contain outline-none md:peer-data-[variant=inset]:shadow-none md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border">
         <SiteHeader />
         <Outlet />

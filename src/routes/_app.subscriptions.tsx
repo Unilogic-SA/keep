@@ -85,15 +85,17 @@ function Subscriptions() {
   if (!subscriptions.length) return <Page title="Subscriptions"><EmptyState className="py-24" icon={<CreditCardIcon />} title="Add the software you pay for" action={<Button onClick={() => openSubscription()}><PlusIcon data-icon="inline-start" />Add a subscription</Button>}>See what it all costs, who uses it, and get told before something renews.</EmptyState></Page>
   return (
     <Page title="Subscriptions" tabs={<Views value={view.value} onChange={(v) => set({ view: v === "active" ? undefined : v })} options={VIEWS.map((v) => ({ ...v, count: filtered.filter(v.test).length }))} />}
-      actions={<><Button variant="outline" size="icon" aria-label="Export" className="max-sm:hidden" onClick={exportAll}><DownloadIcon /></Button><Button onClick={() => openSubscription()}><PlusIcon data-icon="inline-start" />Add<span className="max-sm:sr-only"> a subscription</span></Button></>}>
+      actions={<><Button variant="outline" size="icon" aria-label="Export" className="max-sm:hidden" onClick={exportAll}><DownloadIcon /></Button><Button onClick={() => openSubscription()}><PlusIcon data-icon="inline-start" />Add a subscription</Button></>}>
       <div className="grid grid-cols-2 gap-3 *:first:col-span-2 @xl/page:grid-cols-3 @xl/page:*:first:col-span-1 sm:gap-4">
         <Figure label="Per month" value={money(monthly, org.currency, "round")}>{money(monthly * 12, org.currency, "round")} a year</Figure>
         <Figure label="Next 30 days" value={plural(upcoming.length, "payment")}>{upcoming.length ? upcoming.slice(0, 3).map((s) => s.name).join(", ") : "Nothing's due"}</Figure>
         <Figure label="Unused seats" value={money(waste, org.currency, "round")}>{waste > 0 ? `a year on ${plural(wasted.reduce((n, w) => n + w.idle, 0), "seat")} nobody uses` : "Every seat you pay for is used"}</Figure>
       </div>
       <DataTable id="subscriptions" data={rows} columns={columns} noun="subscription" sort={{ id: "next" }} reset={JSON.stringify([search.q, search.view, search.category])} onOpen={(s) => set({ id: s.id })} label={(s) => s.name}
-        search={<SearchBox value={search.q ?? ""} onChange={(q) => set({ q: q || undefined })} placeholder="Search subscriptions" />}
-        filters={[{ label: "Category", values: search.category?.split(",") ?? [], onChange: (c) => set({ category: c.join(",") || undefined }), options: categoryOptions(catalog.subscriptionCategories) }]}
+        toolbar={<>
+          <SearchBox value={search.q ?? ""} onChange={(q) => set({ q: q || undefined })} placeholder="Search subscriptions" />
+          <Facet label="Category" values={search.category?.split(",") ?? []} onChange={(c) => set({ category: c.join(",") || undefined })} options={categoryOptions(catalog.subscriptionCategories)} />
+        </>}
         actions={(s) => [{ label: "Edit", icon: <PencilIcon />, onSelect: () => openSubscription(s) }, s.url && { label: "Open its website", icon: <ExternalLinkIcon />, onSelect: () => window.open(s.url!, "_blank", "noreferrer") }]}
         mobile={(s) => (
           <button type="button" onClick={() => set({ id: s.id })} className="flex w-full items-center gap-3 text-left"><span className="min-w-0 flex-1"><span className="block truncate font-medium">{s.name}</span><span className="block truncate text-muted-foreground">{when(s) ?? SUBSCRIPTION_STATUS[s.status].label}</span></span>{cost(s)}</button>

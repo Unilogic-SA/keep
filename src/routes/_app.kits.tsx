@@ -17,7 +17,6 @@ import { openBooking } from "@/features/booking-form"
 import { openAssign, openReturn } from "@/features/custody"
 import { ItemPicker } from "@/features/item-picker"
 import { useForm } from "@/lib/form"
-import { hasKeys } from "@/lib/keyboard"
 import { AssetStatusBadge } from "@/lib/meta"
 import { act, equipmentQuery, useAct, useCatalog, useSession } from "@/lib/queries"
 import { plural } from "@/lib/utils"
@@ -36,7 +35,7 @@ function KitForm({ kit, items, close }: { kit?: Kit; items: string[]; close: () 
     <DialogContent size="lg" title={kit ? `Edit ${kit.name}` : "New kit"} footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="kit-form" busy={form.busy}>{kit ? "Save changes" : "Create kit"}</BusyButton></>}>
       <form id="kit-form" onSubmit={form.submit} noValidate>
         <FieldGroup>
-          <Field label="Name" error={form.errors.name}><Input autoFocus={hasKeys} placeholder="Interview kit" {...form.text("name")} /></Field>
+          <Field label="Name" error={form.errors.name}><Input autoFocus placeholder="Interview kit" {...form.text("name")} /></Field>
           <div className="flex flex-col gap-2"><p className="font-medium">What's in it?</p><ItemPicker value={form.values.equipmentIds} onChange={(equipmentIds) => form.set({ equipmentIds })} only={(e) => e.status !== "retired" && (!e.kitId || e.kitId === kit?.id)} /></div>
           <Field label="Notes" optional><Textarea rows={2} placeholder="Pack list, where the case lives" {...form.text("notes")} /></Field>
           <FormError>{form.error}</FormError>
@@ -78,7 +77,7 @@ function Kits() {
                 </CardAction>
               </CardHeader>
               {items.length ? (
-                <ul className="flex flex-1 flex-col gap-2.5 px-(--card-spacing) max-md:gap-0 max-md:*:min-h-11">{items.map((e) => <li key={e.id} className="relative flex items-center gap-2.5"><Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} className="size-7" /><Link to="/assets/$id" params={{ id: e.id }} className="min-w-0 flex-1 truncate hover:underline max-md:after:absolute max-md:after:inset-0">{e.name}</Link>{e.status !== "available" && <AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} />}</li>)}</ul>
+                <ul className="flex flex-1 flex-col gap-2.5 px-(--card-spacing)">{items.map((e) => <li key={e.id} className="flex items-center gap-2.5"><Thumb fileId={e.photoFileId} icon={category.get(e.categoryId ?? "")?.icon} className="size-7" /><Link to="/assets/$id" params={{ id: e.id }} className="min-w-0 flex-1 truncate hover:underline">{e.name}</Link>{e.status !== "available" && <AssetStatusBadge status={e.status} condition={e.condition} dueOn={e.dueOn} today={today} />}</li>)}</ul>
               ) : <Quiet>Nothing in it yet.</Quiet>}
               {items.length > 0 && <CardFooter className="gap-2">
                 {here.length > 0 && <Button size="sm" onClick={() => openAssign(here)}><HandHelpingIcon data-icon="inline-start" />Lend{here.length < items.length ? ` ${here.length} of ${items.length}` : ""}</Button>}

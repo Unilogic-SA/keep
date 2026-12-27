@@ -25,10 +25,8 @@ export function Section({ title, count, description, action, children, flush, cl
 export const SeeAll = ({ children = "See all", ...props }: LinkProps & { children?: ReactNode }) => <Button asChild variant="ghost" size="sm" className="-mr-1.5 text-muted-foreground"><Link {...props}>{children}</Link></Button>
 
 export const Rows = ({ className, ...props }: ComponentProps<"ul">) => <ul className={cn("divide-y", className)} {...props} />
-/** For the link in a row that isn't one itself: on a phone, the whole row opens it. */
-export const wholeRow = "hover:underline max-md:after:absolute max-md:after:inset-0"
 /** One line of a list inside a card. Give it `asChild` with a link to make the whole line one. */
-export const Row = ({ className, ...props }: ComponentProps<typeof Item>) => <Item className={cn("flex-nowrap gap-3 rounded-none border-0 px-(--card-spacing) focus-visible:ring-inset [a]:hover:bg-muted/50 max-md:relative max-md:min-h-14 max-md:[a]:active:bg-muted max-md:has-[a:active]:bg-muted", className)} {...props} />
+export const Row = ({ className, ...props }: ComponentProps<typeof Item>) => <Item className={cn("flex-nowrap gap-3 rounded-none border-0 px-(--card-spacing) focus-visible:ring-inset [a]:hover:bg-muted/50", className)} {...props} />
 export const RowText = ({ title, children, className }: { title: ReactNode; children?: ReactNode; className?: string }) => (
   <span className={cn("flex min-w-0 flex-1 flex-col gap-0.5", className)}><span className="truncate leading-snug font-medium">{title}</span>{children && <span className="truncate text-muted-foreground">{children}</span>}</span>
 )

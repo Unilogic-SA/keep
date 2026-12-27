@@ -135,7 +135,7 @@ function ImportDialog({ close }: { close: () => void }) {
         <div className="grid gap-4">
           <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]) }}
             className={cn("grid place-items-center gap-2 rounded-xl border border-dashed border-input px-6 py-14 text-center hover:border-muted-foreground", over && "border-primary bg-primary/5")}>
-            <FileSpreadsheetIcon className="size-7 stroke-[1.5] text-muted-foreground" /><span className="font-medium">Choose a CSV file<span className="max-md:hidden">, or drop it here</span></span>
+            <FileSpreadsheetIcon className="size-7 stroke-[1.5] text-muted-foreground" /><span className="font-medium">Choose a CSV file, or drop it here</span>
             <span className="max-w-sm text-sm text-muted-foreground">Only a name is required. You'll match up the columns next, and any new people, categories and locations are created for you.</span>
           </button>
           <input ref={input} type="file" accept=".csv,text/csv,text/plain,.tsv" hidden onChange={(e) => { void load(e.target.files?.[0]); e.target.value = "" }} />

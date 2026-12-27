@@ -104,7 +104,7 @@ function LabelsPage() {
               <Field label="Bottom line" hint="Shown on labels tall enough for it"><Input maxLength={60} value={options.message} onChange={(e) => set({ message: e.target.value })} /></Field>
               {mode === "items" && <SwitchRow label="Asset name" checked={options.showName} onChange={(showName) => set({ showName })} />}
               <SwitchRow label="Company name" checked={options.showWorkspace} onChange={(showWorkspace) => set({ showWorkspace })} />
-              <details><summary className="cursor-pointer text-muted-foreground hover:text-foreground max-md:py-2">Labels not lining up?</summary>
+              <details><summary className="cursor-pointer text-muted-foreground hover:text-foreground">Labels not lining up?</summary>
                 <p className="my-3 text-muted-foreground">In the print window, set the scale to 100% and margins to none. If they're still off, nudge everything by a few millimetres.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Right (mm)"><Input type="number" step="0.5" value={options.nudgeX} onChange={(e) => set({ nudgeX: Number(e.target.value) || 0 })} /></Field>

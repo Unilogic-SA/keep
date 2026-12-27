@@ -65,4 +65,4 @@ export function AuthLayout({ title, intro, children, footer, workspace = "", bra
     </div>
   )
 }
-export const textLink = "py-2.5 font-medium text-foreground underline decoration-input underline-offset-4 hover:decoration-foreground"
+export const textLink = "font-medium text-foreground underline decoration-input underline-offset-4 hover:decoration-foreground"

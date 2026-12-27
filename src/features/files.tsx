@@ -98,7 +98,7 @@ export function Documents({ files, target, canEdit, empty }: { files: FileInfo[]
       {files.map((f) => (
         <div key={f.id} className="group flex items-center gap-2.5 rounded-md py-1">
           <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
-          <a href={fileUrl(f.id)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm hover:underline max-md:py-2">{f.name}</a>
+          <a href={fileUrl(f.id)} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm hover:underline">{f.name}</a>
           <span className="text-xs tabular-nums text-muted-foreground">{fileSize(f.size)}</span>
           {canEdit && <Button variant="ghost" size="icon-sm" aria-label={`Delete ${f.name}`} onClick={() => remove(f)} className="text-muted-foreground"><Trash2Icon /></Button>}
         </div>
