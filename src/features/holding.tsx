@@ -1,5 +1,6 @@
 import type { EquipmentRow } from "@shared/types"
 import { Link, useNavigate } from "@tanstack/react-router"
+import { cn } from "cn"
 import { ArrowRightLeftIcon, CalendarClockIcon, MessageSquareWarningIcon, PrinterIcon, Undo2Icon } from "lucide-react"
 import { AssetTag } from "@/components/brand"
 import { RowMenu } from "@/components/data-table"
@@ -41,7 +42,7 @@ export function HoldingRows({ items, from }: { items: EquipmentRow[]; from?: str
               {e.dueOn ? `${e.dueOn < today ? "Was due" : "Due back"} ${relativeDate(e.dueOn, today)}` : [e.brand, e.model].filter(Boolean).join(" ") || category.get(e.categoryId ?? "")?.name}
             </RowText>
             <AssetTag className="max-sm:hidden">{e.assetTag}</AssetTag>
-            {e.dueOn && <AssetStatusBadge status="out" dueOn={e.dueOn} today={today} />}
+            {e.dueOn && <span className={cn("contents", e.dueOn >= today && "max-md:hidden")}><AssetStatusBadge status="out" dueOn={e.dueOn} today={today} /></span>}
             {/* Handing back is the whole point of a loan, so there it's one tap. */}
             {e.dueOn && <Button variant="outline" size="sm" className="max-sm:hidden" onClick={() => openReturn([e], from)}>Return</Button>}
             <RowMenu label={`More for ${e.name}`} actions={actions(e, from)} />
