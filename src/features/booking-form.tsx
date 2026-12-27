@@ -5,7 +5,7 @@ import { useMemo } from "react"
 import { BusyButton } from "@/components/busy-button"
 import { DatePicker } from "@/components/date-picker"
 import { DialogContent, openDialog } from "@/components/dialogs"
-import { Field, FormError, Input, Textarea } from "@/components/form"
+import { Field, FormError, Input, Textarea, formGrid, half } from "@/components/form"
 import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
 import { useForm } from "@/lib/form"
@@ -39,10 +39,10 @@ function BookingDialog({ booking, close, equipmentIds = [], startsOn }: { bookin
   return (
     <DialogContent size="lg" title={booking ? "Edit booking" : "New booking"} description={booking ? undefined : "For a shoot, an event or a few days. Anything longer is better assigned to someone."} onInteractOutside={(ev) => form.dirty && ev.preventDefault()}
       footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="booking-form" busy={form.busy} disabled={clashing > 0}>{booking ? "Save changes" : v.equipmentIds.length ? `Book ${plural(v.equipmentIds.length, "asset")}` : "Book"}</BusyButton></>}>
-      <form id="booking-form" onSubmit={form.submit} noValidate className="grid gap-4 sm:grid-cols-2">
+      <form id="booking-form" onSubmit={form.submit} noValidate className={`${formGrid} gap-4`}>
         <Field label="What's it for?" error={e.title} className="sm:col-span-2"><Input autoFocus={hasKeys} placeholder="Product shoot" {...text("title")} /></Field>
-        <Field label="From" error={e.startsOn}><DatePicker clearable={false} min={today} today={today} value={v.startsOn} onChange={(d) => d && set({ startsOn: d, ...(v.endsOn < d ? { endsOn: d } : {}) })} /></Field>
-        <Field label="Until" error={e.endsOn}><DatePicker clearable={false} min={v.startsOn} today={today} value={v.endsOn} onChange={(d) => d && set({ endsOn: d })} /></Field>
+        <Field className={half} label="From" error={e.startsOn}><DatePicker clearable={false} min={today} today={today} value={v.startsOn} onChange={(d) => d && set({ startsOn: d, ...(v.endsOn < d ? { endsOn: d } : {}) })} /></Field>
+        <Field className={half} label="Until" error={e.endsOn}><DatePicker clearable={false} min={v.startsOn} today={today} value={v.endsOn} onChange={(d) => d && set({ endsOn: d })} /></Field>
         {manage && <Field label="Who for?" error={e.memberId} className="sm:col-span-2"><Picker value={v.memberId} onChange={(id) => id && set({ memberId: id })} options={memberOptions(activeMembers)} onCreate={can("people.manage") ? createPerson : undefined} /></Field>}
         <div className="grid gap-1.5 sm:col-span-2">
           <p className="text-sm font-medium">What do you need?</p>
