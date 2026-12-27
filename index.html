@@ -36,7 +36,8 @@
             return true
           } catch (e) { return false }
         }
-        w.addEventListener("error", function (e) { if (!w.__started && e.target && e.target.tagName === "SCRIPT") w.__repair() }, true)
+        // The look of the app can go missing the same way as its code, even once it's running.
+        w.addEventListener("error", function (e) { var t = e.target; if (t && ((t.tagName === "SCRIPT" && !w.__started) || (t.tagName === "LINK" && t.rel === "stylesheet"))) w.__repair() }, true)
         if (!/^\/(login|signup|forgot|reset|r)(\/|$)/i.test(location.pathname)) {
           w.__me = fetch("/api/me").catch(function () { return null })
         }
