@@ -13,6 +13,10 @@ import { hasKeys } from "@/lib/keyboard"
 
 export { FieldGroup, FieldSeparator, FieldSet } from "@/components/ui/field"
 
+/** Two columns, where on a phone everything takes both unless it's short enough to share the line. */
+export const formGrid = "grid grid-cols-2 max-sm:*:col-span-2"
+export const half = "max-sm:col-span-1!"
+
 const FieldContext = createContext<{ id: string; label: ReactNode; describedBy?: string; invalid: boolean } | null>(null)
 
 /** Wires a label, hint and error to whichever control is inside it. */
