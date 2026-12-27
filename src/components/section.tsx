@@ -15,7 +15,7 @@ export function Section({ title, count, description, action, children, flush, cl
       <CardHeader className={cn("items-center has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto]", !description && "grid-rows-1", flush && "min-h-11 border-b [.border-b]:pb-(--card-spacing)")}>
         <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">{title}{count !== undefined && <Badge variant="secondary" className="tabular-nums">{count}</Badge>}</CardTitle>
         {description && <CardDescription className="max-sm:col-span-full">{description}</CardDescription>}
-        {action && <CardAction className={cn("self-center max-sm:row-span-1", !description && "row-span-1")}>{action}</CardAction>}
+        {action && <CardAction className={cn("self-center max-sm:row-start-1 max-sm:row-end-2", !description && "row-span-1")}>{action}</CardAction>}
       </CardHeader>
       {flush ? children : <CardContent>{children}</CardContent>}
     </Card>
