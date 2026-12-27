@@ -75,7 +75,7 @@ function AssignDialog({ items, to, close }: { items?: Item[]; to?: { id: string;
           </Field>
         )}
         {!items && (
-          <ItemPicker split value={v.ids} onChange={(ids) => set({ ids })} only={(x) => (x.status === "available" || x.status === "out") && (!v.memberId || x.holderId !== v.memberId)}
+          <ItemPicker split startOpen={Boolean(to)} value={v.ids} onChange={(ids) => set({ ids })} only={(x) => (x.status === "available" || x.status === "out") && (!v.memberId || x.holderId !== v.memberId)}
             hint={(x) => (x.status === "out" ? `With ${people.get(x.holderId ?? "")?.name ?? "someone"}` : undefined)} />
         )}
         {!items && manage && (
@@ -157,7 +157,7 @@ function ReturnDialog({ items, from, close }: { items?: Item[]; from?: string; c
     <DialogContent size={items ? undefined : "lg"} title={!items ? "Take something back" : from ? `Take back ${subject(items)} from ${from}` : `Return ${subject(items)}`} description={items && list(items)}
       footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="return-form" busy={form.busy} disabled={!v.ids.length}>Mark as returned</BusyButton></>}>
       <form id="return-form" onSubmit={form.submit} noValidate className="flex flex-col gap-5">
-        {!items && <ItemPicker value={v.ids} onChange={(ids) => set({ ids })} only={(x) => x.status === "out"} hint={(x) => `With ${people.get(x.holderId ?? "")?.name ?? "someone"}`} />}
+        {!items && <ItemPicker startOpen value={v.ids} onChange={(ids) => set({ ids })} only={(x) => x.status === "out"} hint={(x) => `With ${people.get(x.holderId ?? "")?.name ?? "someone"}`} />}
         <Field label="Condition" hint={v.condition === "broken" ? "We'll let whoever looks after the assets know." : undefined}>
           <Choice fill label="Condition" value={v.condition ?? "same"} onChange={(c) => set({ condition: c === "same" ? null : c })}
             options={[{ value: "same", label: "As it was" }, { value: "fair", label: "Fair" }, { value: "poor", label: "Poor" }, { value: "broken", label: "Broken" }]} />

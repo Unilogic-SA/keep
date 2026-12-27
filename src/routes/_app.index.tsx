@@ -12,7 +12,7 @@ import { Burst, useFirstVisit } from "@/components/delight"
 import { EmptyState } from "@/components/empty-state"
 import { Page } from "@/components/page"
 import { PersonAvatar, personColours } from "@/components/person"
-import { Quiet, Row, Rows, RowText, Section, SeeAll } from "@/components/section"
+import { Quiet, Row, Rows, RowText, Section, SeeAll, wholeRow } from "@/components/section"
 import { Tip } from "@/components/tip"
 import { Button } from "@/components/ui/button"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
@@ -174,7 +174,7 @@ function ComingBack({ lent, today }: { lent: EquipmentRow[]; today: string }) {
           return (
             <li key={e.id}><Row>
               <PersonAvatar name={who} />
-              <RowText title={<Link to="/assets/$id" params={{ id: e.id }} className="hover:underline">{e.name}</Link>}>{who}, <span className={cn(late && "text-destructive")}>{late ? "was due" : "due"} {daysBetween(today, e.dueOn!) > 31 ? formatDate(e.dueOn!) : relativeDate(e.dueOn!, today)}</span></RowText>
+              <RowText title={<Link to="/assets/$id" params={{ id: e.id }} className={wholeRow}>{e.name}</Link>}>{who}, <span className={cn(late && "text-destructive")}>{late ? "was due" : "due"} {daysBetween(today, e.dueOn!) > 31 ? formatDate(e.dueOn!) : relativeDate(e.dueOn!, today)}</span></RowText>
               <Button variant="outline" size="sm" onClick={() => openReturn([e], who.split(" ")[0])}>Return</Button>
             </Row></li>
           )
@@ -182,7 +182,7 @@ function ComingBack({ lent, today }: { lent: EquipmentRow[]; today: string }) {
         {away.map((j) => (
           <li key={j.id}><Row>
             <span className="grid size-8 shrink-0 place-content-center rounded-full bg-muted"><WrenchIcon className="size-4 text-muted-foreground" /></span>
-            <RowText title={<Link to="/assets/$id" params={{ id: j.equipmentId }} className="hover:underline">{j.equipmentName}</Link>}>{[j.vendor ?? j.title, j.dueOn && `ready ${formatDate(j.dueOn)}`].filter(Boolean).join(", ")}</RowText>
+            <RowText title={<Link to="/assets/$id" params={{ id: j.equipmentId }} className={wholeRow}>{j.equipmentName}</Link>}>{[j.vendor ?? j.title, j.dueOn && `ready ${formatDate(j.dueOn)}`].filter(Boolean).join(", ")}</RowText>
             <Button variant="outline" size="sm" onClick={() => openRepair({ job: j, finish: true })}>Finish</Button>
           </Row></li>
         ))}

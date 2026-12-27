@@ -4,7 +4,7 @@ import { createFileRoute, Link, type LinkProps, useNavigate } from "@tanstack/re
 import { ChartColumnIcon, DownloadIcon } from "lucide-react"
 import { type ReactNode } from "react"
 import { EmptyState } from "@/components/empty-state"
-import { Facet } from "@/components/filters"
+import { Chosen, Facet, type Filter, FilterSheet } from "@/components/filters"
 import { Choice } from "@/components/form"
 import { Page } from "@/components/page"
 import { Section } from "@/components/section"
@@ -19,6 +19,7 @@ import { money } from "@/lib/format"
 import { CYCLE, EQUIPMENT_STATUS } from "@/lib/meta"
 import { dashboardQuery, equipmentQuery, peopleQuery, subscriptionsQuery, useCatalog, useSession } from "@/lib/queries"
 import { strings } from "@/lib/search"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { plural } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/reports")({
@@ -96,11 +97,11 @@ function Assets({ search, ...shared }: Shared & { search: { category?: string; l
   return (
     <Report {...shared} lines={[...lines.values()]} name="assets" sortByName={shared.by === "year"}
       note={shared.show.money && unpriced > 0 ? `${plural(unpriced, "asset")} without a price ${unpriced === 1 ? "isn't" : "aren't"} counted in the money.` : undefined}
-      filters={<>
-        <Facet label="Category" values={cats} onChange={(v) => shared.set({ category: v.join(",") || undefined })} options={categoryOptions(equipmentCategories)} />
-        <Facet label="Location" values={locs} onChange={(v) => shared.set({ location: v.join(",") || undefined })} options={locationOptions(locations)} />
-        <Facet label="Status" values={states} onChange={(v) => shared.set({ status: v.join(",") || undefined })} options={Object.entries(EQUIPMENT_STATUS).map(([value, m]) => ({ value, label: m.label }))} />
-      </>} />
+      filters={[
+        { label: "Category", values: cats, onChange: (v) => shared.set({ category: v.join(",") || undefined }), options: categoryOptions(equipmentCategories) },
+        { label: "Location", values: locs, onChange: (v) => shared.set({ location: v.join(",") || undefined }), options: locationOptions(locations) },
+        { label: "Status", values: states, onChange: (v) => shared.set({ status: v.join(",") || undefined }), options: Object.entries(EQUIPMENT_STATUS).map(([value, m]) => ({ value, label: m.label })) },
+      ]} />
   )
 }
 
@@ -128,8 +129,9 @@ function Software(shared: Shared) {
   )
 }
 
-function Report({ lines, by, show, set, measures, groups, presets, currency, what, filters, note, name, sortByName, children }: Shared & { lines: Line[]; filters?: ReactNode; note?: string; name: string; sortByName?: boolean; children?: ReactNode }) {
+function Report({ lines, by, show, set, measures, groups, presets, currency, what, filters = [], note, name, sortByName, children }: Shared & { lines: Line[]; filters?: Filter[]; note?: string; name: string; sortByName?: boolean; children?: ReactNode }) {
   const { org, today } = useSession()
+  const isMobile = useIsMobile()
   // What's on the shelf isn't anybody's, so it goes under the people however much it comes to.
   const rows = [...lines].sort((a, b) => Number(a.key === SHELF) - Number(b.key === SHELF) || (sortByName ? b.name.localeCompare(a.name) : b.values[show.id]! - a.values[show.id]! || a.name.localeCompare(b.name)))
   const total = (id: string) => rows.reduce((n, r) => n + r.values[id]!, 0)
@@ -138,9 +140,11 @@ function Report({ lines, by, show, set, measures, groups, presets, currency, wha
   const exportRows = () => downloadCsv(`${org.name} ${name} by ${groups[by]!.toLowerCase()} ${today}`, [groups[by]!, ...measures.map((m) => (m.money ? `${m.label} (${currency})` : m.label))],
     rows.map((r) => [r.name, ...measures.map((m) => (m.money ? r.values[m.id]! / 100 : r.values[m.id]))]))
 
+  const compare = <Choice fill={isMobile} label="Compare" value={show.id} onChange={(v) => set({ show: v })} options={measures.map((m) => ({ value: m.id, label: m.label }))} />
+
   return (
     <Page title="Reports" width="medium" tabs={what || undefined} actions={<Button variant="outline" onClick={exportRows} disabled={!rows.length}><DownloadIcon data-icon="inline-start" />Export</Button>}>
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Ready-made reports">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 max-lg:fade-x lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Ready-made reports">
         {presets.map((p) => {
           const on = p.by === by && p.show === show.id
           return <Button key={p.label} size="sm" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => set({ by: p.by, show: p.show })}>{p.label}</Button>
@@ -148,12 +152,14 @@ function Report({ lines, by, show, set, measures, groups, presets, currency, wha
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={by} onValueChange={(v) => set({ by: v })}>
-          <SelectTrigger aria-label="Group by" className="min-w-44"><span className="text-muted-foreground">By</span><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Group by" className="min-w-44 max-md:flex-1 max-md:justify-start max-md:*:last:ml-auto"><span className="text-muted-foreground">By</span><SelectValue /></SelectTrigger>
           <SelectContent><SelectGroup>{Object.entries(groups).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectGroup></SelectContent>
         </Select>
-        <Choice label="Compare" value={show.id} onChange={(v) => set({ show: v })} options={measures.map((m) => ({ value: m.id, label: m.label }))} />
-        {filters}
+        {!isMobile && compare}
+        {isMobile ? filters.length > 0 && <FilterSheet filters={filters} result={plural(total("count"), "asset")} /> : filters.map((f) => <Facet key={f.label} {...f} />)}
+        {isMobile && compare}
       </div>
+      {isMobile && <Chosen filters={filters} />}
       {!rows.length ? <EmptyState className="py-16" icon={<ChartColumnIcon />} title="Nothing to report on yet" /> : (
         <Card className="gap-0 py-0">
           <div className="flex flex-wrap items-baseline gap-x-3 px-(--card-spacing) py-4">
@@ -171,7 +177,7 @@ function Report({ lines, by, show, set, measures, groups, presets, currency, wha
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.key}>
-                  <TableCell className="max-w-56 truncate pl-(--card-spacing) font-medium">{r.to ? <Link {...r.to} className="hover:underline">{r.name}</Link> : r.name}</TableCell>
+                  <TableCell className="max-w-56 truncate pl-(--card-spacing) font-medium">{r.to ? <Link {...r.to} className="hover:underline max-md:-my-2 max-md:block max-md:truncate max-md:py-3">{r.name}</Link> : r.name}</TableCell>
                   <TableCell className="max-md:hidden"><div aria-hidden className="h-1.5 rounded-r-[4px] bg-chart-1" style={{ width: r.values[show.id] ? `max(2px, ${(r.values[show.id]! / max) * 100}%)` : 0 }} /></TableCell>
                   {measures.map((m) => <TableCell key={m.id} className={m.id === show.id ? "text-right font-medium tabular-nums last:pr-(--card-spacing)" : "text-right text-muted-foreground tabular-nums last:pr-(--card-spacing) max-sm:hidden"}>{format(m, r.values[m.id]!)}</TableCell>)}
                 </TableRow>

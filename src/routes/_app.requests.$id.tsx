@@ -64,7 +64,7 @@ function RequestPage() {
     <Page title={`#${r.number} ${r.title}`} width="medium" parent={{ to: "/requests", label: "Requests" }} heading={
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 basis-80"><h1 className="text-xl font-semibold tracking-tight text-balance">{r.title}</h1><p className="mt-1.5 flex flex-wrap items-center gap-2 text-muted-foreground"><RequestStatusBadge status={r.status} /><span className="flex items-center gap-1.5"><type.icon className="size-4" />{type.label} #{r.number}</span></p></div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:data-[slot=button]:flex-1">
           {quick}
           {manage && !closed && <BusyButton variant={quick ? "outline" : "default"} busy={busy} onClick={() => patch({ status: "resolved" }, "Marked as resolved")}><CheckIcon data-icon="inline-start" />Resolve</BusyButton>}
           {manage && closed && <BusyButton variant="outline" busy={busy} onClick={() => patch({ status: "open" }, "Reopened")}>Reopen</BusyButton>}

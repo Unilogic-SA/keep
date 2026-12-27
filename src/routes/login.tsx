@@ -24,7 +24,7 @@ function Login() {
     <AuthLayout title="Sign in" intro="See who has what, and what's with you." footer={<>New here? <Link to="/signup" className={textLink}>Create a workspace</Link></>}>
       <form onSubmit={form.submit} noValidate><FieldGroup>
         <Field label="Email" error={form.errors.email}><Input type="email" autoComplete="username" autoFocus {...form.text("email")} /></Field>
-        <Field label="Password" error={form.errors.password} action={<Link to="/forgot" className="text-sm text-muted-foreground hover:text-foreground">Forgot it?</Link>}>
+        <Field label="Password" error={form.errors.password} action={<Link to="/forgot" className="-my-2.5 py-2.5 text-sm text-muted-foreground hover:text-foreground">Forgot it?</Link>}>
           <PasswordInput autoComplete="current-password" {...form.text("password")} />
         </Field>
         <FormError>{form.error}</FormError>

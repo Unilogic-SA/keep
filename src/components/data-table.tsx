@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { plural, store } from "@/lib/utils"
+import { Chosen, Facet, type Filter, FilterSheet } from "./filters"
 
 type Meta = { label?: string; align?: "right"; className?: string }
 const features = tableFeatures({
@@ -30,8 +31,11 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 export type Column<T> = Meta & { id: string; header: string; cell: (row: T) => ReactNode; sort?: (row: T) => string | number | null | undefined; descFirst?: boolean; fixed?: boolean; hidden?: boolean }
 
 /** Coming back from a row puts you on the same page of the same order. Forgotten on reload. */
-const memory = new Map<string, { sorting: SortingState; pageIndex: number; reset: string }>()
+const memory = new Map<string, { sorting: SortingState; pageIndex: number; shown: number; reset: string }>()
 const SIZES = [25, 50, 100]
+
+/** The whole of a row on a phone is the link, right to its edges. */
+const mobileRow = "min-w-0 flex-1 *:min-h-15 *:px-3 *:py-2.5"
 
 export type RowAction = { label: string; icon?: ReactNode; onSelect: () => void; danger?: boolean } | null | false | "" | undefined
 export const RowMenu = ({ label, actions, children }: { label: string; actions?: RowAction[]; children?: ReactNode }) => {
@@ -42,7 +46,7 @@ export const RowMenu = ({ label, actions, children }: { label: string; actions?:
   if (!list.length && !children) return null
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={label}><EllipsisIcon /></Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" className="relative text-muted-foreground" aria-label={label}><EllipsisIcon /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto min-w-44">
         {children}
         {safe.length > 0 && <DropdownMenuGroup>{safe.map(item)}</DropdownMenuGroup>}
@@ -53,9 +57,9 @@ export const RowMenu = ({ label, actions, children }: { label: string; actions?:
   )
 }
 
-export function DataTable<T extends { id: string }>({ id, data, columns, noun, toolbar, empty, sort, reset = "", onOpen, label, mobile, actions, bulk, className }: {
+export function DataTable<T extends { id: string }>({ id, data, columns, noun, search, filters: given, onClear, empty, sort, reset = "", onOpen, label, mobile, actions, bulk, className }: {
   /** Names this table, so the columns people hide and the page they're on are remembered. */
-  id: string; data: T[]; columns: Column<T>[]; noun: string; toolbar?: ReactNode; empty?: ReactNode
+  id: string; data: T[]; columns: Column<T>[]; noun: string; search?: ReactNode; filters?: (Filter | false | "" | undefined)[]; onClear?: () => void; empty?: ReactNode
   sort?: { id: string; desc?: boolean }
   /** Changes whenever the filters do, which goes back to the first page. */
   reset?: string
@@ -73,12 +77,15 @@ export function DataTable<T extends { id: string }>({ id, data, columns, noun, t
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: saved?.reset === reset ? saved.pageIndex : 0, pageSize: store.get("page-size", SIZES[0]!) })
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() => ({ ...Object.fromEntries(columns.filter((c) => c.hidden).map((c) => [c.id, false])), ...store.get<ColumnVisibilityState>(`columns.${id}`, {}) }))
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  // A phone adds to the end of the list instead of turning pages, and only shows tick boxes when asked.
+  const [shown, setShown] = useState(saved?.reset === reset ? saved.shown : SIZES[0]!)
+  const [picking, setPicking] = useState(false)
 
   const [seenReset, setSeenReset] = useState(reset)
-  if (seenReset !== reset) { setSeenReset(reset); setPagination((p) => ({ ...p, pageIndex: 0 })) }
+  if (seenReset !== reset) { setSeenReset(reset); setPagination((p) => ({ ...p, pageIndex: 0 })); setShown(SIZES[0]!) }
   const pageCount = Math.max(1, Math.ceil(data.length / pagination.pageSize))
   const pageIndex = Math.min(pagination.pageIndex, pageCount - 1)
-  useEffect(() => { memory.set(id, { sorting, pageIndex, reset }) }, [id, sorting, pageIndex, reset])
+  useEffect(() => { memory.set(id, { sorting, pageIndex, shown, reset }) }, [id, sorting, pageIndex, shown, reset])
   useEffect(() => { store.set(`columns.${id}`, columnVisibility) }, [id, columnVisibility])
   useEffect(() => { store.set("page-size", pagination.pageSize) }, [pagination.pageSize])
 
@@ -97,35 +104,49 @@ export function DataTable<T extends { id: string }>({ id, data, columns, noun, t
 
   const table = useTable({
     features, data, columns: defs, getRowId: (row: T) => row.id, autoResetPageIndex: false, enableRowSelection: Boolean(bulk), enableSortingRemoval: false,
-    state: { sorting, pagination: { ...pagination, pageIndex }, columnVisibility, rowSelection },
+    state: { sorting, pagination: isMobile ? { pageIndex: 0, pageSize: shown } : { ...pagination, pageIndex }, columnVisibility, rowSelection },
     onSortingChange: setSorting, onPaginationChange: setPagination, onColumnVisibilityChange: setColumnVisibility, onRowSelectionChange: setRowSelection,
   })
 
   const rows = table.getRowModel().rows
   const selected = useMemo(() => data.filter((r) => rowSelection[r.id]), [data, rowSelection])
-  const clear = () => setRowSelection({})
+  const clear = () => { setRowSelection({}); setPicking(false) }
+  const filters = (given ?? []).filter((f): f is Filter => Boolean(f))
   const allOnPage = rows.length > 0 && rows.every((r) => rowSelection[r.id])
   const togglePage = (on: boolean) => setRowSelection((s) => { const next = { ...s }; for (const r of rows) on ? (next[r.id] = true) : delete next[r.id]; return next })
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide())
   const nameOf = (columnId: string) => columns.find((c) => c.id === columnId)?.label ?? columns.find((c) => c.id === columnId)?.header ?? ""
   const current = sorting[0]
+  const sortBy = (c: Column<T>) => setSorting([{ id: c.id, desc: current?.id === c.id ? !current.desc : Boolean(c.descFirst) }])
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-4", className)}>
-      <div className="flex flex-wrap items-center gap-2 empty:hidden max-sm:*:data-[slot=input-group]:order-first max-sm:*:data-[slot=input-group]:w-auto max-sm:*:data-[slot=input-group]:flex-[1_0_calc(100%-3.5rem)]">
-        {toolbar}
-        {toolbar && <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="outline" className="ml-auto max-sm:order-first" aria-label="View options"><Settings2Icon data-icon="inline-start" /><span className="max-sm:sr-only">View</span></Button></DropdownMenuTrigger>
+      {search && isMobile && (
+        <>
+          <div className="flex items-center gap-2">
+            {search}
+            <FilterSheet filters={filters} onClear={onClear} result={plural(data.length, noun)}
+              sorts={columns.filter((c) => c.sort).map((c) => ({ label: nameOf(c.id), direction: current?.id === c.id ? (current.desc ? "desc" : "asc") : undefined, onPick: () => sortBy(c) }))} />
+          </div>
+          <Chosen filters={filters} />
+        </>
+      )}
+      {search && !isMobile && <div className="flex flex-wrap items-center gap-2">
+        {search}
+        {filters.map((f) => <Facet key={f.label} {...f} />)}
+        {onClear && <Button variant="ghost" onClick={onClear}>Clear<XIcon data-icon="inline-end" /></Button>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="outline" className="ml-auto" aria-label="View options"><Settings2Icon data-icon="inline-start" />View</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuGroup>
               <DropdownMenuLabel>Sort by</DropdownMenuLabel>
               {columns.filter((c) => c.sort).map((c) => (
-                <DropdownMenuItem key={c.id} onSelect={(e) => { e.preventDefault(); setSorting([{ id: c.id, desc: current?.id === c.id ? !current.desc : Boolean(c.descFirst) }]) }}>
+                <DropdownMenuItem key={c.id} onSelect={(e) => { e.preventDefault(); sortBy(c) }}>
                   {nameOf(c.id)}{current?.id === c.id && (current.desc ? <ArrowDownIcon className="ml-auto" /> : <ArrowUpIcon className="ml-auto" />)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
-            {!isMobile && hideable.length > 0 && (
+            {hideable.length > 0 && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
@@ -135,18 +156,30 @@ export function DataTable<T extends { id: string }>({ id, data, columns, noun, t
               </>
             )}
           </DropdownMenuContent>
-        </DropdownMenu>}
-      </div>
+        </DropdownMenu>
+      </div>}
+
+      {isMobile && bulk && data.length > 0 && (
+        <div className={cn("-my-2 flex min-h-10 items-center gap-1 text-muted-foreground tabular-nums", picking && "sticky top-14 z-20 -mx-4 bg-background px-4 text-foreground")}>
+          <span className="mr-auto" aria-live="polite">{picking ? `${selected.length.toLocaleString()} selected` : plural(data.length, noun)}</span>
+          {picking && selected.length < data.length && <Button variant="ghost" size="sm" onClick={() => setRowSelection(Object.fromEntries(data.map((r) => [r.id, true])))}>Select all {data.length.toLocaleString()}</Button>}
+          <Button variant="ghost" size="sm" className="-mr-3 text-foreground" onClick={() => (picking ? clear() : setPicking(true))}>{picking ? "Cancel" : "Select"}</Button>
+        </div>
+      )}
 
       {!data.length ? <Card className="py-6">{empty}</Card> : isMobile ? (
         <Card className="gap-0 divide-y py-0">
-          {rows.map((row) => (
-            <div key={row.id} data-state={row.getIsSelected() ? "selected" : undefined} className="flex items-center gap-3 px-3 py-2.5 data-[state=selected]:bg-muted">
-              {bulk && <Checkbox checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(Boolean(v))} aria-label={`Select ${label(row.original)}`} />}
-              <div className="min-w-0 flex-1">{mobile(row.original)}</div>
-              {actions && <RowMenu label={`More for ${label(row.original)}`} actions={actions(row.original)} />}
+          {rows.map((row) => (picking ? (
+            <label key={row.id} data-state={row.getIsSelected() ? "selected" : undefined} className="flex items-center pl-3 data-[state=selected]:bg-muted">
+              <Checkbox checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(Boolean(v))} aria-label={`Select ${label(row.original)}`} />
+              <div inert className={mobileRow}>{mobile(row.original)}</div>
+            </label>
+          ) : (
+            <div key={row.id} className="flex items-center">
+              <div className={cn(mobileRow, "*:active:bg-muted", actions && "*:pr-1")}>{mobile(row.original)}</div>
+              {actions && <span className="pr-1.5"><RowMenu label={`More for ${label(row.original)}`} actions={actions(row.original)} /></span>}
             </div>
-          ))}
+          )))}
         </Card>
       ) : (
         <Card className="py-0">
@@ -194,12 +227,15 @@ export function DataTable<T extends { id: string }>({ id, data, columns, noun, t
         </Card>
       )}
 
-      {data.length > 0 && (
+      {isMobile && data.length > shown && <Button variant="outline" size="lg" onClick={() => setShown(shown + SIZES[0]!)}>Show {Math.min(SIZES[0]!, data.length - shown)} more</Button>}
+      {isMobile && data.length > 0 && !bulk && <p className="-mt-1 text-center text-muted-foreground tabular-nums">{plural(data.length, noun)}</p>}
+
+      {!isMobile && data.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm">
           <p className="text-muted-foreground tabular-nums">{plural(data.length, noun)}</p>
           {data.length > SIZES[0]! && (
             <div className="flex items-center gap-4">
-              <label className="flex items-center gap-2 max-sm:hidden"><span className="text-muted-foreground">Rows per page</span>
+              <label className="flex items-center gap-2"><span className="text-muted-foreground">Rows per page</span>
                 <Select value={String(pagination.pageSize)} onValueChange={(v) => setPagination({ pageIndex: 0, pageSize: Number(v) })}>
                   <SelectTrigger size="sm" aria-label="Rows per page"><SelectValue /></SelectTrigger>
                   <SelectContent side="top"><SelectGroup>{SIZES.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectGroup></SelectContent>
@@ -207,10 +243,10 @@ export function DataTable<T extends { id: string }>({ id, data, columns, noun, t
               </label>
               <span className="tabular-nums">Page {pageIndex + 1} of {pageCount}</span>
               <div className="flex items-center gap-1">
-                <Button variant="outline" size="icon-sm" className="max-sm:hidden" aria-label="First page" disabled={pageIndex === 0} onClick={() => table.setPageIndex(0)}><ChevronsLeftIcon /></Button>
+                <Button variant="outline" size="icon-sm" aria-label="First page" disabled={pageIndex === 0} onClick={() => table.setPageIndex(0)}><ChevronsLeftIcon /></Button>
                 <Button variant="outline" size="icon-sm" aria-label="Previous page" disabled={pageIndex === 0} onClick={() => table.setPageIndex(pageIndex - 1)}><ChevronLeftIcon /></Button>
                 <Button variant="outline" size="icon-sm" aria-label="Next page" disabled={pageIndex >= pageCount - 1} onClick={() => table.setPageIndex(pageIndex + 1)}><ChevronRightIcon /></Button>
-                <Button variant="outline" size="icon-sm" className="max-sm:hidden" aria-label="Last page" disabled={pageIndex >= pageCount - 1} onClick={() => table.setPageIndex(pageCount - 1)}><ChevronsRightIcon /></Button>
+                <Button variant="outline" size="icon-sm" aria-label="Last page" disabled={pageIndex >= pageCount - 1} onClick={() => table.setPageIndex(pageCount - 1)}><ChevronsRightIcon /></Button>
               </div>
             </div>
           )}
@@ -218,11 +254,11 @@ export function DataTable<T extends { id: string }>({ id, data, columns, noun, t
       )}
 
       {bulk && selected.length > 0 && (
-        <div role="region" aria-label="Selected" className="sticky bottom-3 z-20 mx-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl bg-popover p-2 pl-4 text-sm shadow-lg ring-1 ring-foreground/10 animate-in fade-in-0 slide-in-from-bottom-2">
-          <span className="mr-1 font-medium tabular-nums">{selected.length} selected</span>
-          {allOnPage && selected.length < data.length && <Button variant="link" size="sm" className="px-1" onClick={() => setRowSelection(Object.fromEntries(data.map((r) => [r.id, true])))}>Select all {data.length.toLocaleString()}</Button>}
+        <div role="region" aria-label="Selected" className="sticky bottom-3 z-20 mx-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl bg-popover p-2 pl-4 text-sm max-md:pl-2 shadow-lg ring-1 ring-foreground/10 animate-in fade-in-0 slide-in-from-bottom-2">
+          <span className="mr-1 font-medium tabular-nums max-md:hidden">{selected.length} selected</span>
+          {!isMobile && allOnPage && selected.length < data.length && <Button variant="link" size="sm" className="px-1" onClick={() => setRowSelection(Object.fromEntries(data.map((r) => [r.id, true])))}>Select all {data.length.toLocaleString()}</Button>}
           {bulk(selected, clear)}
-          <Button variant="ghost" size="icon-sm" aria-label="Clear selection" onClick={clear}><XIcon /></Button>
+          <Button variant="ghost" size="icon-sm" className="max-md:hidden" aria-label="Clear selection" onClick={clear}><XIcon /></Button>
         </div>
       )}
     </div>

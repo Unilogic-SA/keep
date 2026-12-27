@@ -15,6 +15,7 @@ import { faceIcon } from "@/components/person"
 import { Picker } from "@/components/picker"
 import { Button } from "@/components/ui/button"
 import { useForm } from "@/lib/form"
+import { hasKeys } from "@/lib/keyboard"
 import { uploadFile } from "@/lib/image"
 import { CONDITION } from "@/lib/meta"
 import { act, equipmentQuery, queryClient, refresh, useCatalog, useSession } from "@/lib/queries"
@@ -77,7 +78,7 @@ export function EquipmentForm({ item, copyOf, claim, holderId: forPerson, close,
       footer={<><Button variant="outline" onClick={close}>Cancel</Button><BusyButton type="submit" form="equipment-form" busy={form.busy}>{item ? "Save changes" : quantity > 1 ? `Add ${quantity} assets` : "Add asset"}</BusyButton></>}>
       <form id="equipment-form" onSubmit={form.submit} noValidate className="grid gap-5 sm:grid-cols-2">
         {!item && quantity === 1 && <PhotoDrop files={photos} onChange={setPhotos} max={4} className="sm:col-span-2" />}
-        <Field label="Name" error={e.name} className="sm:col-span-2"><Input autoFocus placeholder="MacBook Pro 14" {...text("name")} /></Field>
+        <Field label="Name" error={e.name} className="sm:col-span-2"><Input autoFocus={hasKeys} placeholder="MacBook Pro 14" {...text("name")} /></Field>
         <Field label="Category" error={e.categoryId}><Picker clearable value={v.categoryId} onChange={(categoryId) => set({ categoryId })} options={categoryOptions(catalog.equipmentCategories)} onCreate={createCategory("equipment")} /></Field>
         <Field label="Location" error={e.locationId}><Picker clearable value={v.locationId} onChange={(locationId) => set({ locationId })} options={locationOptions(catalog.locations)} onCreate={createLocation} placeholder="Where does it live?" /></Field>
         {!item && <Field label="Assign to" optional error={e.holderId}><Picker clearable value={v.holderId} onChange={(holderId) => set({ holderId })} options={memberOptions(catalog.activeMembers)} placeholder="Nobody yet" onCreate={can("people.manage") ? createPerson : undefined} /></Field>}
@@ -90,9 +91,9 @@ export function EquipmentForm({ item, copyOf, claim, holderId: forPerson, close,
         </div>
         {(more || hidden) && <>
           <Field label="Brand" error={e.brand}><Input {...text("brand")} /></Field>
-          <Field label="Model" error={e.model}><Input {...text("model")} /></Field>
-          {quantity === 1 && <Field label="Serial number" error={e.serial}><Input {...text("serial")} className="font-mono" autoCapitalize="characters" /></Field>}
-          {quantity === 1 && <Field label="Asset tag" error={e.assetTag} hint={item ? undefined : `Leave empty for the next ${org.assetPrefix} number`}><Input {...text("assetTag")} className="font-mono" /></Field>}
+          <Field label="Model" error={e.model}><Input autoCorrect="off" {...text("model")} /></Field>
+          {quantity === 1 && <Field label="Serial number" error={e.serial}><Input {...text("serial")} className="font-mono" autoCapitalize="characters" autoCorrect="off" spellCheck={false} /></Field>}
+          {quantity === 1 && <Field label="Asset tag" error={e.assetTag} hint={item ? undefined : `Leave empty for the next ${org.assetPrefix} number`}><Input {...text("assetTag")} className="font-mono" autoCapitalize="characters" autoCorrect="off" spellCheck={false} /></Field>}
           <Field label="Price" error={e.priceCents}><MoneyInput currency={org.currency} value={v.priceCents} onChange={(priceCents) => set({ priceCents })} /></Field>
           <Field label="Bought on" error={e.purchasedOn}><DatePicker longRange today={today} value={v.purchasedOn} onChange={(purchasedOn) => set({ purchasedOn })} /></Field>
           <Field label="Bought from" error={e.vendor}><Input {...text("vendor")} /></Field>
