@@ -216,6 +216,8 @@
   p { text-wrap: pretty; }
   /* iOS zooms into any field smaller than 16px. */
   @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
+  /* A link in running text is only as tall as its letters. This makes it easier to hit without moving anything. */
+  @media (pointer: coarse) { :is(p, dd, li) a:not([data-slot], .absolute, .flex, .grid, .relative) { padding-block: 0.5rem; margin-block: -0.5rem; } }
 }
 
 /* A phone is held further from the eyes than it looks, so everything in the app reads one step larger there. */
