@@ -153,7 +153,7 @@ function With({ item }: { item: EquipmentDetail }) {
   const mine = holder.id === member.id
   const overdue = item.dueOn !== null && item.dueOn < today
   const open = item.checkouts.find((c) => !c.returnedAt)
-  const name = <span className="truncate font-medium">{mine ? "You have this" : holder.name}{open?.project && <span className="font-normal text-muted-foreground"> for {open.project}</span>}</span>
+  const name = <span className="block truncate font-medium max-md:whitespace-normal">{mine ? "You have this" : holder.name}{open?.project && <span className="font-normal text-muted-foreground"> for {open.project}</span>}</span>
   return (
     <Card>
       <div className="flex flex-wrap items-center gap-3 px-(--card-spacing)">
@@ -192,7 +192,7 @@ function Actions({ item }: { item: EquipmentDetail }) {
     if (await confirm({ title: "Make a new label?", body: "The label that's on it now will stop working. Do this if it was lost, or stuck on the wrong thing.", action: "Make a new label" }) && await run({ method: "POST", path: `/equipment/${item.id}/relabel` }, "New label ready to print")) void navigate({ to: "/labels", search: { ids: item.id } })
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:data-[slot=button]:flex-1">
+    <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:*:data-[slot=button]:min-w-0 max-sm:*:data-[slot=button]:flex-auto max-sm:*:data-[slot=button]:px-2">
       {item.status === "available" && manage && <Button onClick={() => openAssign([item])}><UserPlusIcon data-icon="inline-start" />Assign</Button>}
       {item.status === "available" && !manage && org.settings.selfCheckout && <Button onClick={() => openAssign([item])}><HandHelpingIcon data-icon="inline-start" />Borrow</Button>}
       {item.status === "out" && manage && <Button variant="outline" onClick={() => openAssign([item])}><ArrowRightLeftIcon data-icon="inline-start" />Move</Button>}

@@ -56,7 +56,7 @@ function Person() {
             <p className="text-muted-foreground">{[p.title, p.team].filter(Boolean).join(", ") || ROLE_META[p.role].label}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 max-sm:w-full max-sm:*:data-[slot=button]:flex-1">
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-nowrap max-sm:*:data-[slot=button]:min-w-0 max-sm:*:data-[slot=button]:flex-auto max-sm:*:data-[slot=button]:px-2">
           {p.active && can("equipment.manage") && <Button onClick={() => openAssignTo(p)}><PackagePlusIcon data-icon="inline-start" />Assign assets</Button>}
           <PersonMenu p={p} />
         </div>
